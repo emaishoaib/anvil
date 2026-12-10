@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. A newer screenshot takes its place and starts the wait again.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -18,7 +18,9 @@ final class ScreenshotThumbnail {
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
         let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
         let visible = screen.visibleFrame
-        panel.contentView = ThumbnailHostingView(rootView: ThumbnailView(picture: picture) { [weak self] in self?.edit(file) })
+        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture) { [weak self] in self?.edit(file) })
+        content.sizingOptions = []
+        panel.contentView = content
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
