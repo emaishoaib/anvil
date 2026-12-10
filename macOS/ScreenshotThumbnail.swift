@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it to the right with the mouse, or swiping it there with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it to the right with the mouse, or swiping it there with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -22,7 +22,7 @@ final class ScreenshotThumbnail {
     func show(_ file: URL) {
         guard let picture = NSImage(contentsOf: file), picture.size.width > 0, picture.size.height > 0, let screen = Self.screenUnderPointer else { return }
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
-        let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
+        let size = NSSize(width: picture.size.width * scale + 2 * ThumbnailView.frameWidth, height: picture.size.height * scale + 2 * ThumbnailView.frameWidth)
         let visible = screen.visibleFrame
         let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag() }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
         content.sizingOptions = []
@@ -146,8 +146,11 @@ private final class ThumbnailHostingView: NSHostingView<ThumbnailView> {
     }
 }
 
+/// The screenshot inset in a white frame with rounded corners, edged with a faint dark line so the card still shows against a white background.
 private struct ThumbnailView: View {
-    private static let cornerRadius: CGFloat = 8
+    static let frameWidth: CGFloat = 4
+    private static let cardCornerRadius: CGFloat = 10
+    private static let pictureCornerRadius: CGFloat = 6
 
     let picture: NSImage
     let edit: () -> Void
@@ -158,8 +161,10 @@ private struct ThumbnailView: View {
         Image(nsImage: picture)
             .resizable()
             .scaledToFit()
-            .clipShape(.rect(cornerRadius: Self.cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius).strokeBorder(.white.opacity(0.6), lineWidth: 1))
+            .clipShape(.rect(cornerRadius: Self.pictureCornerRadius))
+            .padding(Self.frameWidth)
+            .background(.white, in: .rect(cornerRadius: Self.cardCornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: Self.cardCornerRadius).strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
             .contentShape(.rect)
             .onTapGesture(perform: edit)
             .gesture(DragGesture(minimumDistance: 4).onChanged { _ in followDrag() }.onEnded { _ in finishDrag() })
