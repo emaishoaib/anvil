@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot. A highlight runs through its points the same way, in see-through yellow that darkens what is under it like a highlighter, never darker where it crosses itself. An arrow runs from where it was started to where it was dragged, with its head at that end, sized to the arrow's thickness. A box or a circle fills the rectangle between where it was started and where it was dragged, whichever way it was dragged. Text is written in a bold system font with its top-left corner at a point.
+/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot. A highlight runs through its points the same way, in see-through yellow that darkens what is under it like a highlighter, never darker where it crosses itself. An arrow runs from where it was started to where it was dragged, with its head at that end, sized to the arrow's thickness. A box or a circle fills the rectangle between where it was started and where it was dragged, whichever way it was dragged. Text is written in a bold system font with its top-left corner at a point. A blur covers the rectangle between where it was started and where it was dragged with the picture itself blurred, so what is under it can no longer be read.
 enum Mark {
     case line(points: [CGPoint], width: CGFloat)
     case highlight(points: [CGPoint], width: CGFloat)
@@ -8,6 +8,7 @@ enum Mark {
     case box(from: CGPoint, to: CGPoint, width: CGFloat)
     case circle(from: CGPoint, to: CGPoint, width: CGFloat)
     case text(String, at: CGPoint, size: CGFloat)
+    case blur(from: CGPoint, to: CGPoint, radius: CGFloat)
 
     static let colour = Color.red
     private static let highlightColour = Color.yellow.opacity(0.5)
@@ -23,6 +24,7 @@ enum Mark {
         case .box(let start, _, let width): .box(from: start, to: point, width: width)
         case .circle(let start, _, let width): .circle(from: start, to: point, width: width)
         case .text: self
+        case .blur(let start, _, let radius): .blur(from: start, to: point, radius: radius)
         }
     }
 
@@ -30,12 +32,13 @@ enum Mark {
     var isWorthKeeping: Bool {
         switch self {
         case .line, .highlight: true
-        case .arrow(let start, let end, _), .box(let start, let end, _), .circle(let start, let end, _): start != end
+        case .arrow(let start, let end, _), .box(let start, let end, _), .circle(let start, let end, _), .blur(let start, let end, _): start != end
         case .text(let string, _, _): !string.trimmingCharacters(in: .whitespaces).isEmpty
         }
     }
 
-    func draw(in context: GraphicsContext) {
+    /// Draws the mark over a picture of the given size, which a blur needs to blur what is under it.
+    func draw(in context: GraphicsContext, over picture: Image, sized pictureSize: CGSize) {
         switch self {
         case .line(let points, let width): Self.drawLine(through: points, width: width, in: context)
         case .highlight(let points, let width): Self.drawHighlight(through: points, width: width, in: context)
@@ -43,6 +46,7 @@ enum Mark {
         case .box(let start, let end, let width): Self.drawOutline(Path(Self.rectangle(between: start, and: end)), width: width, in: context)
         case .circle(let start, let end, let width): Self.drawOutline(Path(ellipseIn: Self.rectangle(between: start, and: end)), width: width, in: context)
         case .text(let string, let origin, let size): context.draw(Text(string).font(Self.textFont(size: size)).foregroundStyle(Self.colour), at: origin, anchor: .topLeading)
+        case .blur(let start, let end, let radius): Self.drawBlur(of: Self.rectangle(between: start, and: end), radius: radius, picture: picture, pictureSize: pictureSize, in: context)
         }
     }
 
@@ -69,6 +73,13 @@ enum Mark {
         var marker = context
         marker.blendMode = .multiply
         marker.stroke(path, with: .color(highlightColour), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
+
+    private static func drawBlur(of area: CGRect, radius: CGFloat, picture: Image, pictureSize: CGSize, in context: GraphicsContext) {
+        var blurred = context
+        blurred.clip(to: Path(area))
+        blurred.addFilter(.blur(radius: radius))
+        blurred.draw(picture, in: CGRect(origin: .zero, size: pictureSize))
     }
 
     private static func drawOutline(_ path: Path, width: CGFloat, in context: GraphicsContext) {

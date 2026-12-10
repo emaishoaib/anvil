@@ -8,12 +8,13 @@ struct EditedPicture: View {
     var body: some View {
         let marks = editing.shownMarks
         let pictureSize = editing.picture.size
+        let picture = Image(nsImage: editing.picture)
         Image(nsImage: editing.picture)
             .resizable()
             .overlay {
                 Canvas { context, size in
                     context.scaleBy(x: size.width / pictureSize.width, y: size.height / pictureSize.height)
-                    for mark in marks { mark.draw(in: context) }
+                    for mark in marks { mark.draw(in: context, over: picture, sized: pictureSize) }
                 }
             }
     }
