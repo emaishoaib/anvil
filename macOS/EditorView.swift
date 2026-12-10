@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The editor over the whole screen: the screen dimmed, with the picture as edited in the middle as large as fits leaving a margin all round, never larger than its own size, and a column of round buttons just past its top-right corner. The picture grows out of its thumbnail as the editor opens, with the dimming and the buttons fading in, and shrinks back into it as the editor closes. A click on the dimmed screen closes the editor, and a click on the picture does not.
+/// The editor over the whole screen: the screen dimmed, with the picture as edited in the middle as large as fits leaving a margin all round, never larger than its own size, and a column of round buttons just past its top-right corner. The picture grows out of its thumbnail as the editor opens, with the dimming and the buttons fading in, and shrinks back into it as the editor closes. A click on the dimmed screen closes the editor, unless the picture is being marked up, and a click on the picture never does.
 struct EditorView: View {
     private static let margin: CGFloat = 48
     private static let columnGap: CGFloat = 10
@@ -9,6 +9,7 @@ struct EditorView: View {
     let editing: ScreenshotEditing
     let growth: EditorGrowth
     let close: () -> Void
+    let save: () -> Void
 
     var body: some View {
         GeometryReader { geometry in
@@ -16,13 +17,13 @@ struct EditorView: View {
             ZStack(alignment: .topLeading) {
                 Color.black.opacity(growth.isGrown ? Self.dimming : 0)
                     .contentShape(.rect)
-                    .onTapGesture(perform: close)
+                    .onTapGesture { if !editing.isMarkingUp { close() } }
                 EditedPicture(editing: editing)
                     .frame(width: place.width, height: place.height)
                     .contentShape(.rect)
                     .onTapGesture {}
                     .overlay(alignment: .topTrailing) {
-                        EditorColumn(close: close)
+                        EditorColumn(editing: editing, close: close, save: save)
                             .alignmentGuide(.trailing) { $0[.leading] - Self.columnGap }
                             .opacity(growth.isGrown ? 1 : 0)
                     }
