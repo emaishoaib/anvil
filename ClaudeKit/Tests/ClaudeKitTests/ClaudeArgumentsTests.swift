@@ -22,6 +22,13 @@ struct ClaudeArgumentsTests {
         #expect(value(after: "--permission-prompts", in: arguments) == "host")
     }
 
+    @Test func theChatHasNoToolsSoClaudeCanOnlyAnswer() {
+        let arguments = ClaudeArguments.chat(sessionID: UUID())
+        #expect(value(after: "--tools", in: arguments) == "")
+        #expect(arguments.contains("--strict-mcp-config"))
+        #expect(!arguments.contains("--mcp-config"))
+    }
+
     @Test func theChatTalksInStreamJSONWithoutItsInteractiveScreen() {
         let arguments = ClaudeArguments.chat(sessionID: UUID())
         #expect(arguments.contains("--print"))
