@@ -4,11 +4,15 @@ import Foundation
 enum EditorTool: CaseIterable {
     case pen
     case arrow
+    case box
+    case circle
 
     var name: String {
         switch self {
         case .pen: "Pen"
         case .arrow: "Arrow"
+        case .box: "Box"
+        case .circle: "Circle"
         }
     }
 
@@ -16,6 +20,8 @@ enum EditorTool: CaseIterable {
         switch self {
         case .pen: "scribble"
         case .arrow: "arrow.up.right"
+        case .box: "rectangle"
+        case .circle: "circle"
         }
     }
 
@@ -23,6 +29,8 @@ enum EditorTool: CaseIterable {
         switch self {
         case .pen: .line(points: [point], width: width)
         case .arrow: .arrow(from: point, to: point, width: width)
+        case .box: .box(from: point, to: point, width: width)
+        case .circle: .circle(from: point, to: point, width: width)
         }
     }
 }
