@@ -326,18 +326,6 @@ import Observation
         isPinned.toggle()
     }
 
-    /// Lets go of the chat in AI mode without ending it, so it can carry on in a window of its own, and goes back to the launcher, unpinned.
-    func releaseChat() -> ChatModel? {
-        guard mode == .askClaude, let chat = chatModel else { return nil }
-        chat.onLeave = {}
-        chatModel = nil
-        isPinned = false
-        wantsExpanded = false
-        mode = .launcher
-        query = ""
-        return chat
-    }
-
     private func saveRuleDraft() {
         guard let rule = ruleDraft.rule else { return NSSound.beep() }
         RuleLibrary.shared.save(rule)
@@ -451,12 +439,9 @@ import Observation
         chatModel?.isStarted == true || claudeSignIn.state == .signingIn
     }
 
-    /// Carries on the selected chat in AI mode, or brings its window forward when it is already showing in one. Its earlier turns show once the bar has finished sliding into AI mode.
+    /// Carries on the selected chat in AI mode. Its earlier turns show once the bar has finished sliding into AI mode.
     private func continueSelectedChat() {
         guard let session = desktopSessionList?.selectedSession(matching: query) else { return NSSound.beep() }
-        if let window = ChatWindows.shared.window(running: session.sessionID) {
-            return SearchBar.shared.bringForward(window)
-        }
         let chat = carryOn(session)
         let swap = PanelAnimation.isReduced ? Duration.zero : .seconds(SearchBarView.swapSeconds)
         Task { await chat.loadHistory(showingAfter: swap) }

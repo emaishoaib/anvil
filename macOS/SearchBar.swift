@@ -72,9 +72,8 @@ final class SearchBar {
         }
     }
 
-    /// Pins the bar, or unpins it. In AI mode the chat pops out into a window of its own instead.
     func togglePin() {
-        guard popOutChat() else { return model.togglePin() }
+        model.togglePin()
     }
 
     /// Unpins and hides the bar and carries the chat in AI mode on in Claude desktop, beeping instead when the chat cannot move yet.
@@ -83,37 +82,6 @@ final class SearchBar {
         if model.isPinned { model.togglePin() }
         hide()
         chat.moveToClaudeDesktop()
-    }
-
-    /// Moves the chat in AI mode into a window of its own, where the bar was, and closes the bar, so it opens as the launcher next time. Whether there was a chat to move.
-    private func popOutChat() -> Bool {
-        let frame = chatWindowFrame
-        guard let chat = model.releaseChat() else { return false }
-        closeQuietly()
-        ChatWindows.shared.open(chat, at: frame)
-        return true
-    }
-
-    /// Closes the bar and brings forward a chat window, as when the chat picked in the list is already showing in one.
-    func bringForward(_ window: ChatWindow) {
-        closeQuietly()
-        window.show()
-    }
-
-    /// Closes the bar without hiding Anvil, so a chat window can take the keyboard straight after, and forgets how the bar was.
-    private func closeQuietly() {
-        isHoldingOpen = true
-        panel.orderOut(nil)
-        isHoldingOpen = false
-        hiddenAt = nil
-        collapsedFrame = nil
-    }
-
-    /// Where a popped-out chat opens: where the bar is, at its usual size rather than expanded, or where the bar would be when it is not showing.
-    private var chatWindowFrame: NSRect {
-        if panel.isVisible { return collapsedFrame ?? panel.frame }
-        guard let screen = NSScreen.main else { return .zero }
-        return PanelResizing.usualFrame(for: content.fittingSize, on: screen)
     }
 
     func showRuleForm(_ draft: RuleDraft, in group: RuleGroup, isNew: Bool) {
