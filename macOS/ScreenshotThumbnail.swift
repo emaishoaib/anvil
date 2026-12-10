@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A mouse drag that starts any other way picks up the screenshot's file to drop into another app, the way dragging it out of Finder does, and the card hides until the file is let go, then comes back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -13,16 +13,17 @@ final class ScreenshotThumbnail {
     private static let slideSeconds = 0.2
 
     private let panel = ThumbnailPanel()
+    private let fileDragSource = FileDragSource()
     private var hiding: Task<Void, Never>?
     private var restingOrigin: NSPoint?
     private var swipedDistance: CGFloat = 0
     private var mouseDrag: MouseDrag?
     private var trackpadDistance: CGFloat = 0
 
-    /// What a drag with the mouse turned out to be, decided by the way it first moved: a swipe from where the pointer was when it started towards the right, or anything else, which is left alone.
+    /// What a drag with the mouse turned out to be, decided by the way it first moved: a swipe from where the pointer was when it started towards the right, or carrying the file out to another app when it started any other way.
     private enum MouseDrag {
         case swiping(fromX: CGFloat)
-        case ignored
+        case draggingOut
     }
 
     func show(_ file: URL) {
@@ -30,9 +31,10 @@ final class ScreenshotThumbnail {
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
         let size = NSSize(width: picture.size.width * scale + 2 * ThumbnailView.frameWidth, height: picture.size.height * scale + 2 * ThumbnailView.frameWidth)
         let visible = screen.visibleFrame
-        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
+        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0, carrying: file) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
         content.sizingOptions = []
         content.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
+        fileDragSource.onEnded = { [weak self] in self?.finishDragOut() }
         panel.contentView = content
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
@@ -51,17 +53,41 @@ final class ScreenshotThumbnail {
         }
     }
 
-    private func followMouseDrag(movedBy translation: CGSize) {
+    private func followMouseDrag(movedBy translation: CGSize, carrying file: URL) {
         let mouseX = NSEvent.mouseLocation.x
-        let drag = mouseDrag ?? (translation.width >= abs(translation.height) ? .swiping(fromX: mouseX) : .ignored)
-        mouseDrag = drag
-        guard case .swiping(let startX) = drag else { return }
-        follow(swipedBy: mouseX - startX)
+        switch mouseDrag {
+        case .swiping(let startX):
+            follow(swipedBy: mouseX - startX)
+        case .draggingOut:
+            break
+        case nil where translation.width >= abs(translation.height):
+            mouseDrag = .swiping(fromX: mouseX)
+            follow(swipedBy: 0)
+        case nil:
+            mouseDrag = .draggingOut
+            dragOut(file)
+        }
     }
 
     private func finishMouseDrag() {
         mouseDrag = nil
         finishSwipe()
+    }
+
+    /// Carries the file away under the pointer, the picture following it from where it sits on the card.
+    private func dragOut(_ file: URL) {
+        guard let content = panel.contentView as? ThumbnailHostingView, let event = NSApp.currentEvent else { return }
+        let item = NSDraggingItem(pasteboardWriter: file as NSURL)
+        item.setDraggingFrame(content.bounds.insetBy(dx: ThumbnailView.frameWidth, dy: ThumbnailView.frameWidth), contents: content.rootView.picture)
+        hiding?.cancel()
+        panel.alphaValue = 0
+        content.beginDraggingSession(with: [item], event: event, source: fileDragSource)
+    }
+
+    private func finishDragOut() {
+        mouseDrag = nil
+        panel.alphaValue = 1
+        startWaiting()
     }
 
     /// Follows two fingers on a trackpad, counted towards the right whichever way scrolling is set to go.
@@ -150,6 +176,19 @@ private final class ThumbnailHostingView: NSHostingView<ThumbnailView> {
 
     override func scrollWheel(with event: NSEvent) {
         onScroll(event)
+    }
+}
+
+/// Lets the screenshot's file be dropped only in other apps, offering it the way Finder does, and says when the drag is over. It is its own object because the hosting view already answers for SwiftUI's own drags.
+private final class FileDragSource: NSObject, NSDraggingSource {
+    var onEnded: () -> Void = {}
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .outsideApplication ? [.copy, .move, .generic] : []
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onEnded()
     }
 }
 
