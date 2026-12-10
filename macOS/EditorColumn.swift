@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The column of round buttons just past the picture's top-right corner in the editor. While the screenshot is only being looked at, a cross closes the editor and a pencil starts marking it up. While it is being marked up, the cross stops marking up instead, the tools come next with the chosen one shown light, then the colour, and a tick at the foot saves it.
+/// The column of round buttons just past the picture's top-right corner in the editor. While the screenshot is only being looked at, a cross closes the editor and a pencil starts marking it up. While it is being marked up, the cross stops marking up instead, the tools come next with the chosen one shown light, then the colour and undo, and a tick at the foot saves it.
 struct EditorColumn: View {
     let editing: ScreenshotEditing
     let close: () -> Void
@@ -16,6 +16,7 @@ struct EditorColumn: View {
                 }
                 ColumnDivider()
                 ColourChoice(editing: editing)
+                RoundButton(symbol: "arrow.uturn.backward", name: "Undo", action: editing.undo)
                 ColumnDivider()
                 RoundButton(symbol: "checkmark", name: "Save", isProminent: true, action: save)
             } else {

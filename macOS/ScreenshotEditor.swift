@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up, or drops the text being typed, and a click outside does nothing. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up, or drops the text being typed, and a click outside does nothing, and Command Z undoes the last mark unless text is being typed, where it undoes the typing instead. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotEditor {
     static let shared = ScreenshotEditor()
 
@@ -18,6 +18,11 @@ final class ScreenshotEditor {
         content.sizingOptions = []
         panel.contentView = content
         panel.onEscape = { [weak self] in self?.answerEscape(in: editing) }
+        panel.onUndo = {
+            guard editing.isMarkingUp, editing.textBeingTyped == nil else { return false }
+            editing.undo()
+            return true
+        }
         self.panel = panel
         self.growth = growth
         panel.makeKeyAndOrderFront(nil)
@@ -55,6 +60,7 @@ final class ScreenshotEditor {
 
 private final class EditorPanel: NSPanel {
     var onEscape: () -> Void = {}
+    var onUndo: () -> Bool = { false }
 
     convenience init(covering screen: NSScreen) {
         self.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -71,7 +77,10 @@ private final class EditorPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 
     override func sendEvent(_ event: NSEvent) {
-        guard event.type == .keyDown, Int(event.keyCode) == kVK_Escape else { return super.sendEvent(event) }
-        onEscape()
+        guard event.type == .keyDown else { return super.sendEvent(event) }
+        if Int(event.keyCode) == kVK_Escape { return onEscape() }
+        let isUndo = Int(event.keyCode) == kVK_ANSI_Z && event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command
+        if isUndo, onUndo() { return }
+        super.sendEvent(event)
     }
 }

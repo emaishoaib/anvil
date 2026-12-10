@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool and colour chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
+/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool and colour chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Undo takes back the last mark, beeping when there is none. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
 @Observable final class ScreenshotEditing {
     let file: URL
     let picture: NSImage
@@ -90,6 +90,11 @@ import Observation
 
     func dropTypedText() {
         textBeingTyped = nil
+    }
+
+    func undo() {
+        guard !marks.isEmpty else { return NSSound.beep() }
+        marks.removeLast()
     }
 
     /// Writes the edited picture over its file, with any text still being typed kept first. Whether it was saved.
