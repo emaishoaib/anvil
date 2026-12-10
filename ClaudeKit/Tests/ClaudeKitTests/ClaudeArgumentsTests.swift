@@ -17,11 +17,6 @@ struct ClaudeArgumentsTests {
         #expect(value(after: "--input-format", in: arguments) == "stream-json")
     }
 
-    @Test func approvalsAreAskedOfTheAppDrivingTheChat() {
-        let arguments = ClaudeArguments.chat(sessionID: UUID())
-        #expect(value(after: "--permission-prompts", in: arguments) == "host")
-    }
-
     @Test func theChatHasNoToolsSoClaudeCanOnlyAnswer() {
         let arguments = ClaudeArguments.chat(sessionID: UUID())
         #expect(value(after: "--tools", in: arguments) == "")

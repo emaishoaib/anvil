@@ -1,7 +1,7 @@
 import ClaudeKit
 import Foundation
 
-/// A running `claude` command that a chat talks to: prompts and approval answers are written to it as lines, and every line it prints is read back as events. The last few lines it prints as errors are kept and handed over once it exits, so a chat can say why it stopped. Those lines normally end when the command does, but a process it started could keep them open, so after a short wait they are handed over as they are. The errors are read as they arrive rather than through `FileHandle.bytes`, because every `bytes` read in the app waits in one shared line, and a read waiting for errors that never come would hold up the answer.
+/// A running `claude` command that a chat talks to: prompts are written to it as lines, and every line it prints is read back as events. The last few lines it prints as errors are kept and handed over once it exits, so a chat can say why it stopped. Those lines normally end when the command does, but a process it started could keep them open, so after a short wait they are handed over as they are. The errors are read as they arrive rather than through `FileHandle.bytes`, because every `bytes` read in the app waits in one shared line, and a read waiting for errors that never come would hold up the answer.
 final class ClaudeProcess {
     private static let errorLinesKept = 5
     private static let errorGrace = Duration.milliseconds(500)

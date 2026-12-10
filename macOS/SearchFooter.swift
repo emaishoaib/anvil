@@ -104,12 +104,6 @@ struct SearchFooter: View {
                         .foregroundStyle(.secondary)
                     KeyCaps(combo: KeyCombo(keyCode: kVK_Escape, modifiers: []))
                 }
-                if mode == .askClaude, chatState == .awaitingApproval {
-                    Text("Deny")
-                        .foregroundStyle(.secondary)
-                    KeyCaps(combo: KeyCombo(keyCode: kVK_Escape, modifiers: []))
-                    FooterDivider()
-                }
                 if canMoveCurrency {
                     Text("Reorder")
                         .foregroundStyle(.secondary)
@@ -163,7 +157,7 @@ struct SearchFooter: View {
             case .signedOut: "Sign In"
             case .signingIn, .answering, .updating: nil
             case .outdated: "Update Claude Code"
-            case .awaitingApproval, .askingToLeave: cardChoice?.title
+            case .askingToLeave: cardChoice?.title
             case .notStarted, .started: "Send"
             }
         }

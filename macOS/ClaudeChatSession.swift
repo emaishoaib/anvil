@@ -2,7 +2,7 @@ import ClaudeKit
 import Foundation
 import Observation
 
-/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Approvals Claude asks for wait in line and are answered one at a time, oldest first. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
+/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
 @Observable final class ClaudeChatSession {
     private static let stoppedUnexpectedly = "Claude Code stopped before it finished answering."
     private static let notInstalled = "Anvil could not find Claude Code. Install it from claude.com/claude-code."
@@ -12,7 +12,6 @@ import Observation
 
     let sessionID: UUID
     private(set) var transcript = ChatTranscript()
-    private(set) var approvals: [Approval] = []
     @ObservationIgnored private var process: ClaudeProcess?
     @ObservationIgnored private var isStopping = false
     @ObservationIgnored private var resumes: Bool
@@ -37,16 +36,9 @@ import Observation
         guard let process = process ?? start(command), process.send(line) else { return finish(answer: Self.stoppedUnexpectedly, failed: true) }
     }
 
-    func answerApproval(allowed: Bool) {
-        guard let approval = approvals.first else { return }
-        approvals.removeFirst()
-        if process?.send(ApprovalAnswer.line(for: approval, allowed: allowed)) != true { finish(answer: Self.stoppedUnexpectedly, failed: true) }
-    }
-
     func stop() {
         guard isAnswering, !isStopping else { return }
         isStopping = true
-        approvals.removeAll()
         guard process?.send(ClaudeInterrupt.line()) == true else { return finishStopping() }
         Task { [weak self] in
             try? await Task.sleep(for: Self.stopGrace)
@@ -86,8 +78,6 @@ import Observation
             case .finished(let answer, let failed): finish(answer: answer, failed: failed)
             case .toolStarted(let call): transcript.startTool(call)
             case .toolFinished(let id, let failed): transcript.finishTool(id, failed: failed)
-            case .approvalRequested(let approval): approvals.append(approval)
-            case .approvalWithdrawn(let requestID): approvals.removeAll { $0.requestID == requestID }
             case .started: resumes = true
             }
         }
@@ -95,7 +85,6 @@ import Observation
 
     private func finish(answer: String, failed: Bool) {
         guard !isStopping else { return finishStopping() }
-        approvals.removeAll()
         transcript.finish(answer: answer, failed: failed)
     }
 

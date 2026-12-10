@@ -1,7 +1,7 @@
 import ClaudeKit
 import SwiftUI
 
-/// The area under the prompt in AI mode, where the chat with Claude Code appears, each prompt above its answer, with any approval Claude is waiting for, the offer to update Claude Code when it is too old, or the question about leaving an unsaved chat, at the end. A chat opens scrolled to its end, and while it is scrolled to its end it keeps the newest text in view as the answer streams in. Scrolling up leaves it where it is until it is scrolled back down, or until a prompt is sent or a card shows, which bring the end back into view. It says what the field is for until a prompt is sent, or asks to sign in when Claude Code is signed out. In the expanded search bar it takes all the height there is.
+/// The area under the prompt in AI mode, where the chat with Claude Code appears, each prompt above its answer, with the offer to update Claude Code when it is too old, or the question about leaving an unsaved chat, at the end. A chat opens scrolled to its end, and while it is scrolled to its end it keeps the newest text in view as the answer streams in. Scrolling up leaves it where it is until it is scrolled back down, or until a prompt is sent or a card shows, which bring the end back into view. It says what the field is for until a prompt is sent, or asks to sign in when Claude Code is signed out. In the expanded search bar it takes all the height there is.
 struct ClaudeChat: View {
     private static let height: CGFloat = 364
     private static let bottomID = "bottom"
@@ -28,9 +28,6 @@ struct ClaudeChat: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         ForEach(chat.turns) { TurnView(turn: $0) }
-                        if let approval = chat.approvals.first {
-                            ApprovalCard(approval: approval, highlighted: cardChoice, choose: choose)
-                        }
                         if update != .notNeeded {
                             UpdateCard(state: update)
                         }
@@ -49,7 +46,6 @@ struct ClaudeChat: View {
                 .onChange(of: chat.turns.last?.answer) { follow(proxy) }
                 .onChange(of: chat.turns.last?.tools.count) { follow(proxy) }
                 .onChange(of: chat.turns.count) { scrollToEnd(proxy) }
-                .onChange(of: chat.approvals.first?.requestID) { scrollToEnd(proxy) }
                 .onChange(of: state) { scrollToEnd(proxy) }
                 .onChange(of: update) { scrollToEnd(proxy) }
             }

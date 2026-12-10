@@ -34,7 +34,6 @@ import Observation
 
     var state: ChatState {
         if let session {
-            if !session.approvals.isEmpty { return .awaitingApproval }
             if session.isAnswering { return .answering }
             switch update.state {
             case .needed, .failed: return .outdated
@@ -130,7 +129,6 @@ import Observation
     /// The buttons of the question card at the end of the chat, left to right, or none when no card is asking.
     var cardChoices: [CardChoice] {
         switch state {
-        case .awaitingApproval: CardChoice.approving
         case .askingToLeave: CardChoice.leaving
         default: []
         }
@@ -159,8 +157,6 @@ import Observation
         switch choice {
         case .keepChatting: keepChatting()
         case .leave: discard()
-        case .deny: session?.answerApproval(allowed: false)
-        case .allow: session?.answerApproval(allowed: true)
         }
     }
 }
