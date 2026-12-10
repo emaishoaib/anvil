@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it to the right with the mouse, or swiping it there with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -16,15 +16,21 @@ final class ScreenshotThumbnail {
     private var hiding: Task<Void, Never>?
     private var restingOrigin: NSPoint?
     private var swipedDistance: CGFloat = 0
-    private var mouseStartX: CGFloat?
+    private var mouseDrag: MouseDrag?
     private var trackpadDistance: CGFloat = 0
+
+    /// What a drag with the mouse turned out to be, decided by the way it first moved: a swipe from where the pointer was when it started towards the right, or anything else, which is left alone.
+    private enum MouseDrag {
+        case swiping(fromX: CGFloat)
+        case ignored
+    }
 
     func show(_ file: URL) {
         guard let picture = NSImage(contentsOf: file), picture.size.width > 0, picture.size.height > 0, let screen = Self.screenUnderPointer else { return }
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
         let size = NSSize(width: picture.size.width * scale + 2 * ThumbnailView.frameWidth, height: picture.size.height * scale + 2 * ThumbnailView.frameWidth)
         let visible = screen.visibleFrame
-        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag() }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
+        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
         content.sizingOptions = []
         content.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
         panel.contentView = content
@@ -32,7 +38,7 @@ final class ScreenshotThumbnail {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         restingOrigin = nil
-        mouseStartX = nil
+        mouseDrag = nil
         startWaiting()
     }
 
@@ -45,15 +51,16 @@ final class ScreenshotThumbnail {
         }
     }
 
-    private func followMouseDrag() {
+    private func followMouseDrag(movedBy translation: CGSize) {
         let mouseX = NSEvent.mouseLocation.x
-        let startX = mouseStartX ?? mouseX
-        mouseStartX = startX
+        let drag = mouseDrag ?? (translation.width >= abs(translation.height) ? .swiping(fromX: mouseX) : .ignored)
+        mouseDrag = drag
+        guard case .swiping(let startX) = drag else { return }
         follow(swipedBy: mouseX - startX)
     }
 
     private func finishMouseDrag() {
-        mouseStartX = nil
+        mouseDrag = nil
         finishSwipe()
     }
 
@@ -154,7 +161,7 @@ private struct ThumbnailView: View {
 
     let picture: NSImage
     let edit: () -> Void
-    let followDrag: () -> Void
+    let followDrag: (CGSize) -> Void
     let finishDrag: () -> Void
 
     var body: some View {
@@ -167,7 +174,7 @@ private struct ThumbnailView: View {
             .overlay(RoundedRectangle(cornerRadius: Self.cardCornerRadius).strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
             .contentShape(.rect)
             .onTapGesture(perform: edit)
-            .gesture(DragGesture(minimumDistance: 4).onChanged { _ in followDrag() }.onEnded { _ in finishDrag() })
+            .gesture(DragGesture(minimumDistance: 4).onChanged { followDrag($0.translation) }.onEnded { _ in finishDrag() })
             .help("Edit Screenshot")
     }
 }
