@@ -57,7 +57,7 @@ private struct TypingField: View {
         TextField("", text: Binding(get: { editing.textBeingTyped?.text ?? "" }, set: editing.type))
             .textFieldStyle(.plain)
             .font(Mark.textFont(size: size))
-            .foregroundStyle(Mark.colour)
+            .foregroundStyle(editing.textBeingTyped?.colour.colour ?? editing.colour.colour)
             .fixedSize()
             .focused($isFocused)
             .onSubmit(editing.keepTypedText)

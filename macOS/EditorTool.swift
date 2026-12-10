@@ -45,12 +45,12 @@ enum EditorTool: CaseIterable {
         }
     }
 
-    func mark(at point: CGPoint, width: CGFloat) -> Mark? {
+    func mark(at point: CGPoint, width: CGFloat, colour: MarkColour) -> Mark? {
         switch self {
-        case .pen: .line(points: [point], width: width)
-        case .arrow: .arrow(from: point, to: point, width: width)
-        case .box: .box(from: point, to: point, width: width)
-        case .circle: .circle(from: point, to: point, width: width)
+        case .pen: .line(points: [point], width: width, colour: colour)
+        case .arrow: .arrow(from: point, to: point, width: width, colour: colour)
+        case .box: .box(from: point, to: point, width: width, colour: colour)
+        case .circle: .circle(from: point, to: point, width: width, colour: colour)
         case .text, .crop: nil
         case .highlight: .highlight(points: [point], width: width)
         case .blur: .blur(from: point, to: point, radius: width)

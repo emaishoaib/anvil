@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
+/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool and colour chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
 @Observable final class ScreenshotEditing {
     let file: URL
     let picture: NSImage
@@ -9,15 +9,17 @@ import Observation
     var tool = EditorTool.pen {
         didSet { keepTypedText() }
     }
+    var colour = MarkColour.red
     private(set) var marks: [Mark] = []
     private(set) var markBeingDrawn: Mark?
     private(set) var textBeingTyped: TextBeingTyped?
     private(set) var cropArea: CGRect?
 
-    /// Text being typed onto the picture: its top-left corner and size in the picture's own points, and what has been typed so far.
+    /// Text being typed onto the picture: its top-left corner and size in the picture's own points, the colour it was started in, and what has been typed so far.
     struct TextBeingTyped {
         let origin: CGPoint
         let size: CGFloat
+        let colour: MarkColour
         var text = ""
     }
 
@@ -44,7 +46,7 @@ import Observation
     }
 
     func startMark(at point: CGPoint, width: CGFloat) {
-        markBeingDrawn = tool.mark(at: point, width: width)
+        markBeingDrawn = tool.mark(at: point, width: width, colour: colour)
     }
 
     func extendMark(to point: CGPoint) {
@@ -72,7 +74,7 @@ import Observation
     /// Opens a place to type with its line centred on the point, keeping any text that was being typed elsewhere.
     func startTyping(at point: CGPoint, size: CGFloat) {
         keepTypedText()
-        textBeingTyped = TextBeingTyped(origin: CGPoint(x: point.x, y: point.y - size / 2), size: size)
+        textBeingTyped = TextBeingTyped(origin: CGPoint(x: point.x, y: point.y - size / 2), size: size, colour: colour)
     }
 
     func type(_ text: String) {
@@ -82,7 +84,7 @@ import Observation
     func keepTypedText() {
         guard let typed = textBeingTyped else { return }
         textBeingTyped = nil
-        let mark = Mark.text(typed.text, at: typed.origin, size: typed.size)
+        let mark = Mark.text(typed.text, at: typed.origin, size: typed.size, colour: typed.colour)
         if mark.isWorthKeeping { marks.append(mark) }
     }
 
