@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The editor's controls, two to a row on one dark rounded card just past the picture's top-right corner, so they stay half as tall as a single column and read as one set over anything behind them. While the screenshot is only being looked at, a cross closes the editor beside a pencil that starts marking it up. While it is being marked up, the cross stops marking up instead beside a tick that saves, the tools follow in pairs with the chosen one shown light, and the colour and undo come last.
+/// The editor's controls, two to a row on one dark rounded card just past the picture's top-right corner, so they stay half as tall as a single column and read as one set over anything behind them. While the screenshot is only being looked at, a cross closes the editor beside a pencil that starts marking it up. While it is being marked up, the cross stops marking up instead, asking first when anything would be lost, beside a tick that saves, the tools follow in pairs with the chosen one shown light, and the colour and undo come last.
 struct EditorControls: View {
     static let spacing: CGFloat = 3
     static let padding: CGFloat = 5
@@ -15,7 +15,7 @@ struct EditorControls: View {
         Grid(horizontalSpacing: Self.spacing, verticalSpacing: Self.spacing) {
             if editing.isMarkingUp {
                 GridRow {
-                    RoundButton(symbol: "xmark", name: "Stop Marking Up", action: editing.stopMarkingUp)
+                    RoundButton(symbol: "xmark", name: "Stop Marking Up", action: editing.askToStopMarkingUp)
                     RoundButton(symbol: "checkmark", name: "Save", isProminent: true, action: save)
                 }
                 ControlsDivider()

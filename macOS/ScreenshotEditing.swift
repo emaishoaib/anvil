@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool and colour chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Undo takes back the last mark, beeping when there is none. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
+/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool and colour chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Undo takes back the last mark, beeping when there is none. Stopping marking up throws the marks and the crop away, asking first when there is anything to lose. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
 @Observable final class ScreenshotEditing {
     let file: URL
     let picture: NSImage
@@ -14,6 +14,12 @@ import Observation
     private(set) var markBeingDrawn: Mark?
     private(set) var textBeingTyped: TextBeingTyped?
     private(set) var cropArea: CGRect?
+    private(set) var isAskingToDiscard = false
+
+    /// Whether stopping marking up now would lose anything: a mark, a crop, or text being typed.
+    var hasChanges: Bool {
+        !marks.isEmpty || cropArea != nil || !(textBeingTyped?.text.isEmpty ?? true)
+    }
 
     /// Text being typed onto the picture: its top-left corner and size in the picture's own points, the colour it was started in, and what has been typed so far.
     struct TextBeingTyped {
@@ -37,7 +43,18 @@ import Observation
         isMarkingUp = true
     }
 
+    /// Stops marking up straight away when there is nothing to lose, and otherwise asks first.
+    func askToStopMarkingUp() {
+        guard hasChanges else { return stopMarkingUp() }
+        isAskingToDiscard = true
+    }
+
+    func keepEditing() {
+        isAskingToDiscard = false
+    }
+
     func stopMarkingUp() {
+        isAskingToDiscard = false
         isMarkingUp = false
         marks = []
         markBeingDrawn = nil

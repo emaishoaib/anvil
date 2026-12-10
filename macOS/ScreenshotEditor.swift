@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up, or drops the text being typed, and a click outside does nothing, and Command Z undoes the last mark unless text is being typed, where it undoes the typing instead. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up, asking first when anything would be lost, or drops the text being typed, or answers that question by going back to editing, and a click outside does nothing, and Command Z undoes the last mark unless text is being typed, where it undoes the typing instead. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotEditor {
     static let shared = ScreenshotEditor()
 
@@ -19,7 +19,7 @@ final class ScreenshotEditor {
         panel.contentView = content
         panel.onEscape = { [weak self] in self?.answerEscape(in: editing) }
         panel.onUndo = {
-            guard editing.isMarkingUp, editing.textBeingTyped == nil else { return false }
+            guard editing.isMarkingUp, !editing.isAskingToDiscard, editing.textBeingTyped == nil else { return false }
             editing.undo()
             return true
         }
@@ -29,8 +29,9 @@ final class ScreenshotEditor {
     }
 
     private func answerEscape(in editing: ScreenshotEditing) {
+        if editing.isAskingToDiscard { return editing.keepEditing() }
         if editing.textBeingTyped != nil { return editing.dropTypedText() }
-        if editing.isMarkingUp { return editing.stopMarkingUp() }
+        if editing.isMarkingUp { return editing.askToStopMarkingUp() }
         shrinkAndClose()
     }
 

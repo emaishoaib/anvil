@@ -29,6 +29,9 @@ struct EditorView: View {
                     .overlay {
                         if editing.isMarkingUp { MarkingSurface(editing: editing) }
                     }
+                    .overlay {
+                        if editing.isAskingToDiscard { DiscardQuestion(discard: editing.stopMarkingUp, keepEditing: editing.keepEditing) }
+                    }
                     .overlay(alignment: .topTrailing) {
                         EditorControls(editing: editing, close: close, save: save)
                             .alignmentGuide(.trailing) { $0[.leading] - Self.controlsGap }
