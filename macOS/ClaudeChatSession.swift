@@ -2,7 +2,7 @@ import ClaudeKit
 import Foundation
 import Observation
 
-/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation. If Claude Code exits, the next prompt starts it afresh under a new session id, so Claude no longer remembers the earlier turns even though they still show. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated.
+/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation. Nothing of the chat is saved. If Claude Code exits, the next prompt starts it afresh, so Claude no longer remembers the earlier turns even though they still show. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated.
 @Observable final class ClaudeChatSession {
     private static let stoppedUnexpectedly = "Claude Code stopped before it finished answering."
     private static let notInstalled = "Anvil could not find Claude Code. Install it from claude.com/claude-code."
@@ -10,7 +10,6 @@ import Observation
 
     static let folder = FileManager.default.homeDirectoryForCurrentUser
 
-    @ObservationIgnored private var sessionIDs: [UUID] = []
     private(set) var transcript = ChatTranscript()
     @ObservationIgnored private var process: ClaudeProcess?
     @ObservationIgnored private var isStopping = false
@@ -49,19 +48,10 @@ import Observation
         Task { await process?.end() }
     }
 
-    func discard() async {
-        let process = process
-        self.process = nil
-        await process?.end()
-        sessionIDs.forEach(ClaudeSessionFiles.trash)
-    }
-
     private func start(_ command: URL) -> ClaudeProcess? {
-        let sessionID = UUID()
-        sessionIDs.append(sessionID)
         process = ClaudeProcess(
             command: command,
-            arguments: ClaudeArguments.chat(sessionID: sessionID),
+            arguments: ClaudeArguments.chat,
             folder: Self.folder,
             onEvents: { [weak self] in self?.apply($0) },
             onExit: { [weak self] in self?.stopped(printing: $0) }

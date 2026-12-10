@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The question shown at the end of an unsaved chat when leaving it, since leaving moves the chat's files to the Trash. Return presses the highlighted button, which starts on Leave and moves with left and right, Escape goes back to chatting, and the buttons can be clicked too.
+/// The question shown at the end of a chat when leaving it, since leaving discards the chat. Return presses the highlighted button, which starts on Leave and moves with left and right, Escape goes back to chatting, and the buttons can be clicked too.
 struct LeaveChatCard: View {
     private static let cornerRadius: CGFloat = 10
 
@@ -11,7 +11,7 @@ struct LeaveChatCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Leave without saving?", systemImage: "rectangle.portrait.and.arrow.right")
                 .font(.headline)
-            Text("This chat isn't saved, so leaving moves it to the Trash.")
+            Text("This chat isn't saved, so leaving discards it.")
                 .foregroundStyle(.secondary)
             ChoiceButtons(choices: CardChoice.leaving, highlighted: highlighted, choose: choose)
         }

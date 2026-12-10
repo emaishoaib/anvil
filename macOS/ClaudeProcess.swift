@@ -43,7 +43,7 @@ final class ClaudeProcess {
         (try? input.fileHandleForWriting.write(contentsOf: line)) != nil
     }
 
-    /// Stops Claude Code and waits until it has exited, so its files are no longer being written.
+    /// Stops Claude Code and waits until it has exited.
     func end() async {
         try? input.fileHandleForWriting.close()
         process.terminate()

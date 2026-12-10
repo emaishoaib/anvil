@@ -2,7 +2,7 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and the question asked before leaving. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and the question asked before leaving. Leaving lets Claude Code go, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let signIn: ClaudeSignIn
     let update: ClaudeUpdate
@@ -98,12 +98,11 @@ import Observation
     }
 
     func discard() {
-        guard let session else { return }
-        Task { await session.discard() }
+        session?.end()
         finishLeaving()
     }
 
-    /// Lets Claude Code go without saving or discarding anything, as when the search bar starts afresh.
+    /// Lets Claude Code go, as when the search bar starts afresh.
     func end() {
         session?.end()
     }

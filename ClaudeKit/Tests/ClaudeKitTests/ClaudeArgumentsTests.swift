@@ -3,21 +3,20 @@ import Testing
 @testable import ClaudeKit
 
 struct ClaudeArgumentsTests {
-    @Test func theChatArgumentsNameTheSession() throws {
-        let sessionID = try #require(UUID(uuidString: "97B846CF-11CC-4FD7-89A9-B9BDB06776C6"))
-        let arguments = ClaudeArguments.chat(sessionID: sessionID)
-        #expect(value(after: "--session-id", in: arguments) == "97b846cf-11cc-4fd7-89a9-b9bdb06776c6")
+    @Test func theChatIsNeverSaved() {
+        #expect(ClaudeArguments.chat.contains("--no-session-persistence"))
+        #expect(!ClaudeArguments.chat.contains("--session-id"))
     }
 
     @Test func theChatHasNoToolsSoClaudeCanOnlyAnswer() {
-        let arguments = ClaudeArguments.chat(sessionID: UUID())
+        let arguments = ClaudeArguments.chat
         #expect(value(after: "--tools", in: arguments) == "")
         #expect(arguments.contains("--strict-mcp-config"))
         #expect(!arguments.contains("--mcp-config"))
     }
 
     @Test func theChatTalksInStreamJSONWithoutItsInteractiveScreen() {
-        let arguments = ClaudeArguments.chat(sessionID: UUID())
+        let arguments = ClaudeArguments.chat
         #expect(arguments.contains("--print"))
         #expect(arguments.contains("--include-partial-messages"))
         #expect(value(after: "--input-format", in: arguments) == "stream-json")
