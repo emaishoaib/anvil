@@ -88,7 +88,6 @@ struct SearchBarView: View {
                     }
                 }
             Divider()
-            ChatSetupRow(setup: chat.setup, chat: chat.session)
         } else if model.mode == .settings {
             Divider()
             Group {

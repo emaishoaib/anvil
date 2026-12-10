@@ -127,7 +127,7 @@ final class SearchBar {
         guard model.actionPanel == nil else { return handleActionKey(keyCode, modifiers: modifiers) }
         if model.mode == .askClaude, let chat = model.chatModel {
             let editor = panel.firstResponder as? NSTextView
-            switch ChatKeys.handle(keyCode, modifiers: modifiers, in: chat, editor: editor, chooseFolder: { presentModal(chat.setup.chooseFolder) }) {
+            switch ChatKeys.handle(keyCode, modifiers: modifiers, in: chat, editor: editor) {
             case .handled: return true
             case .leftToField: return false
             case .notForChat: break

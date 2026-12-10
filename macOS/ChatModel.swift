@@ -4,7 +4,6 @@ import Observation
 
 /// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, the question asked before leaving, and the skills offered after a slash. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
 @Observable final class ChatModel {
-    let setup: ChatSetup
     let signIn: ClaudeSignIn
     let update: ClaudeUpdate
     let slashCommands = SlashCommandPicker()
@@ -13,20 +12,17 @@ import Observation
         didSet { highlightedChoice = nil }
     }
     var prompt = "" {
-        didSet { slashCommands.update(for: prompt, in: folder) }
+        didSet { slashCommands.update(for: prompt, in: ClaudeChatSession.folder) }
     }
     private var highlightedChoice: CardChoice?
     @ObservationIgnored var onLeave: () -> Void = {}
 
-    init(setup: ChatSetup, signIn: ClaudeSignIn, update: ClaudeUpdate) {
-        self.setup = setup
+    init(signIn: ClaudeSignIn, update: ClaudeUpdate) {
         self.signIn = signIn
         self.update = update
     }
 
     var isStarted: Bool { session != nil }
-
-    var folder: URL { session?.folder ?? setup.folder }
 
     var isPromptEmpty: Bool {
         prompt.trimmingCharacters(in: .whitespaces).isEmpty
@@ -69,10 +65,10 @@ import Observation
     }
 
     private func send(_ text: String, image: Data? = nil) {
-        let session = session ?? ClaudeChatSession(folder: setup.folder, update: update)
+        let session = session ?? ClaudeChatSession(update: update)
         self.session = session
         update.forget()
-        session.send(text, image: image, mode: setup.mode)
+        session.send(text, image: image)
     }
 
     /// Signs Claude Code in, and once it is signed in, sends the prompt waiting in the field, if there is one.

@@ -24,7 +24,6 @@ import Observation
     private(set) var timesOpened = 0
     private(set) var isPinned = false
     let settings = SettingsBarModel()
-    let chatSetup = ChatSetup()
     private(set) var chatModel: ChatModel?
     private var wantsExpanded = false
 
@@ -428,7 +427,7 @@ import Observation
 
     @discardableResult
     private func newChat() -> ChatModel {
-        hold(ChatModel(setup: chatSetup, signIn: claudeSignIn, update: claudeUpdate))
+        hold(ChatModel(signIn: claudeSignIn, update: claudeUpdate))
     }
 
     /// Makes the chat the one AI mode shows, and goes back to the launcher once it is left.

@@ -110,15 +110,6 @@ struct SearchFooter: View {
                     KeyCaps(combo: KeyCombo(keyCode: kVK_Escape, modifiers: []))
                     FooterDivider()
                 }
-                if mode == .askClaude, chatState == .notStarted || chatState == .signedOut {
-                    Text("Folder")
-                        .foregroundStyle(.secondary)
-                    KeyCaps(combo: KeyCombo(keyCode: kVK_ANSI_O, modifiers: .command))
-                    FooterDivider()
-                    Text("Mode")
-                        .foregroundStyle(.secondary)
-                    KeyCaps(combo: KeyCombo(keyCode: kVK_Tab, modifiers: .shift))
-                }
                 if canMoveCurrency {
                     Text("Reorder")
                         .foregroundStyle(.secondary)

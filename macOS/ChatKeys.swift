@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The keys a chat answers wherever it is shown. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Before the first prompt, Command O picks the folder and Shift Tab the permission mode. Otherwise Return sends the prompt.
+/// The keys a chat answers wherever it is shown. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Otherwise Return sends the prompt.
 enum ChatKeys {
     enum Outcome {
         case handled
@@ -9,7 +9,7 @@ enum ChatKeys {
         case notForChat
     }
 
-    static func handle(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, editor: NSTextView?, chooseFolder: () -> Void) -> Outcome {
+    static func handle(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, editor: NSTextView?) -> Outcome {
         if chat.slashCommands.isShowing, slashCommand(keyCode, modifiers: modifiers, in: chat) { return .handled }
         if card(keyCode, in: chat) { return .handled }
         if chat.state == .awaitingApproval, keyCode == kVK_Escape {
@@ -22,7 +22,6 @@ enum ChatKeys {
         }
         if keyCode == kVK_UpArrow || keyCode == kVK_DownArrow { return .leftToField }
         if signIn(keyCode, in: chat) || update(keyCode, in: chat) || ending(keyCode, in: chat) { return .handled }
-        if chat.session?.mode == nil, setup(keyCode, modifiers: modifiers, in: chat, chooseFolder: chooseFolder) { return .handled }
         if keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter, modifiers.intersection([.command, .option, .control]).isEmpty {
             chat.sendPrompt()
             return .handled
@@ -74,18 +73,6 @@ enum ChatKeys {
         case (.answering, kVK_Escape): chat.stop()
         case (.started, kVK_Escape), (.outdated, kVK_Escape): chat.leave()
         case (.askingToLeave, kVK_Escape): chat.keepChatting()
-        default: return false
-        }
-        return true
-    }
-
-    private static func setup(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, chooseFolder: () -> Void) -> Bool {
-        let shortcut = modifiers.intersection([.command, .shift, .option, .control])
-        switch (keyCode, shortcut) {
-        case (kVK_ANSI_O, .command):
-            guard !chat.isStarted else { return false }
-            chooseFolder()
-        case (kVK_Tab, .shift): chat.setup.useNextMode()
         default: return false
         }
         return true

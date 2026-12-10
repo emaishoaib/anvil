@@ -2,15 +2,15 @@ import ClaudeKit
 import Foundation
 import Observation
 
-/// A chat with Claude Code in one folder, which stays fixed for the whole chat. Claude Code starts with the first prompt sent here, in the permission mode picked at that moment, and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Approvals Claude asks for wait in line and are answered one at a time, oldest first. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
+/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Approvals Claude asks for wait in line and are answered one at a time, oldest first. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
 @Observable final class ClaudeChatSession {
     private static let stoppedUnexpectedly = "Claude Code stopped before it finished answering."
     private static let notInstalled = "Anvil could not find Claude Code. Install it from claude.com/claude-code."
     private static let stopGrace = Duration.seconds(3)
 
+    static let folder = FileManager.default.homeDirectoryForCurrentUser
+
     let sessionID: UUID
-    let folder: URL
-    private(set) var mode: PermissionMode?
     private(set) var transcript = ChatTranscript()
     private(set) var approvals: [Approval] = []
     @ObservationIgnored private var process: ClaudeProcess?
@@ -20,19 +20,17 @@ import Observation
 
     var turns: [ChatTurn] { transcript.turns }
     var isAnswering: Bool { transcript.isAnswering }
-    /// The chat's first prompt's first line, or its folder's name until a prompt is sent.
-    var title: String { transcript.title.isEmpty ? folder.lastPathComponent : transcript.title }
+    /// The chat's first prompt's first line.
+    var title: String { transcript.title }
 
-    init(folder: URL, update: ClaudeUpdate) {
-        self.folder = folder
+    init(update: ClaudeUpdate) {
         self.update = update
         sessionID = UUID()
         resumes = false
     }
 
-    func send(_ prompt: String, image: Data? = nil, mode chosenMode: PermissionMode) {
+    func send(_ prompt: String, image: Data? = nil) {
         guard !isAnswering else { return }
-        mode = mode ?? chosenMode
         transcript.start(prompt, image: image)
         guard let command = ClaudeCommand.url else { return finish(answer: Self.notInstalled, failed: true) }
         let line = ClaudePrompt.line(prompt, pngImages: image.map { [$0] } ?? [])
@@ -70,12 +68,11 @@ import Observation
     }
 
     private func start(_ command: URL) -> ClaudeProcess? {
-        let mode = mode ?? .manual
-        let arguments = resumes ? ClaudeArguments.resume(sessionID: sessionID, mode: mode) : ClaudeArguments.chat(sessionID: sessionID, mode: mode)
+        let arguments = resumes ? ClaudeArguments.resume(sessionID: sessionID) : ClaudeArguments.chat(sessionID: sessionID)
         process = ClaudeProcess(
             command: command,
             arguments: arguments,
-            folder: folder,
+            folder: Self.folder,
             onEvents: { [weak self] in self?.apply($0) },
             onExit: { [weak self] in self?.stopped(printing: $0) }
         )
