@@ -2,7 +2,7 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, the question asked before leaving, the name being typed while renaming, and the skills offered after a slash. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, the question asked before leaving, and the skills offered after a slash. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let setup: ChatSetup
     let signIn: ClaudeSignIn
@@ -12,7 +12,6 @@ import Observation
     private(set) var question: ChatQuestion? {
         didSet { highlightedChoice = nil }
     }
-    var nameDraft: String?
     var prompt = "" {
         didSet { slashCommands.update(for: prompt, in: folder) }
     }
@@ -119,7 +118,6 @@ import Observation
 
     private func finishLeaving() {
         question = nil
-        nameDraft = nil
         onLeave()
     }
 
@@ -131,23 +129,6 @@ import Observation
 
     func dismissSlashCommands() {
         slashCommands.dismiss(prompt: prompt)
-    }
-
-    func startRenaming() {
-        guard let session else { return }
-        nameDraft = session.title
-    }
-
-    /// Gives the chat the name being typed, unless it was left empty or unchanged.
-    func rename() {
-        guard let session, let name = nameDraft?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-        nameDraft = nil
-        guard !name.isEmpty, name != session.title else { return }
-        session.rename(to: name)
-    }
-
-    func cancelRenaming() {
-        nameDraft = nil
     }
 
     /// The buttons of the question card at the end of the chat, left to right, or none when no card is asking.

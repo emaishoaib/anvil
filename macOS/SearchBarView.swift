@@ -40,7 +40,6 @@ struct SearchBarView: View {
         .onChange(of: model.field) { focus = model.field }
         .onChange(of: model.mode.hasSearchField) { if model.mode.hasSearchField { focusReturningField() } }
         .onChange(of: focus) { if let focus { model.field = focus } }
-        .onChange(of: model.chatModel?.nameDraft == nil) { if model.chatModel?.nameDraft == nil { focusReturningField() } }
     }
 
     /// Puts the cursor back in the search field as a form closes. It waits until the field is in the window again, because a field can't take focus before then.

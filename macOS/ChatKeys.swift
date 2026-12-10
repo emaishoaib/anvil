@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The keys a chat answers wherever it is shown. While the chat is being renamed, Return keeps the name and Escape drops it. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Before the first prompt, Command O picks the folder and Shift Tab the permission mode. Otherwise Return sends the prompt.
+/// The keys a chat answers wherever it is shown. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Before the first prompt, Command O picks the folder and Shift Tab the permission mode. Otherwise Return sends the prompt.
 enum ChatKeys {
     enum Outcome {
         case handled
@@ -10,7 +10,6 @@ enum ChatKeys {
     }
 
     static func handle(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, editor: NSTextView?, chooseFolder: () -> Void) -> Outcome {
-        if chat.nameDraft != nil { return renaming(keyCode, in: chat) ? .handled : .leftToField }
         if chat.slashCommands.isShowing, slashCommand(keyCode, modifiers: modifiers, in: chat) { return .handled }
         if card(keyCode, in: chat) { return .handled }
         if chat.state == .awaitingApproval, keyCode == kVK_Escape {
@@ -29,15 +28,6 @@ enum ChatKeys {
             return .handled
         }
         return .notForChat
-    }
-
-    private static func renaming(_ keyCode: Int, in chat: ChatModel) -> Bool {
-        switch keyCode {
-        case kVK_Return, kVK_ANSI_KeypadEnter: chat.rename()
-        case kVK_Escape: chat.cancelRenaming()
-        default: return false
-        }
-        return true
     }
 
     private static func slashCommand(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel) -> Bool {
