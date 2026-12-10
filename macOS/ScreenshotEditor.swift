@@ -1,37 +1,48 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
-/// The window Anvil edits a screenshot in, opened from its thumbnail. It opens in the middle of the given screen, showing the picture as large as fits on most of that screen but never larger than its own size, and comes forward with the keyboard. It can be moved and resized, and opening another screenshot replaces the one being edited. Done saves the picture over its file and closes the window, beeping instead when it cannot be saved.
+/// Where Anvil edits a screenshot, opened from its thumbnail: the picture shown large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture closes it, and opening another screenshot replaces the one being edited.
 final class ScreenshotEditor {
     static let shared = ScreenshotEditor()
 
-    private static let screenShare = 0.8
-    private static let minimumSide: CGFloat = 320
-
-    private var window: NSWindow?
+    private var panel: EditorPanel?
 
     func open(_ file: URL, on screen: NSScreen?) {
         guard let editing = ScreenshotEditing(file: file), let screen = screen ?? NSScreen.main else { return NSSound.beep() }
-        window?.close()
-        let window = NSWindow(contentRect: Self.frame(for: editing.picture.size, on: screen), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.title = file.deletingPathExtension().lastPathComponent
-        window.contentMinSize = NSSize(width: Self.minimumSide, height: Self.minimumSide)
-        window.contentView = NSHostingView(rootView: EditorView(editing: editing) { [weak self] in self?.finish(editing) })
-        self.window = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        close()
+        let panel = EditorPanel(covering: screen)
+        panel.contentView = NSHostingView(rootView: EditorView(editing: editing) { [weak self] in self?.close() })
+        panel.onEscape = { [weak self] in self?.close() }
+        self.panel = panel
+        panel.makeKeyAndOrderFront(nil)
     }
 
-    private func finish(_ editing: ScreenshotEditing) {
-        guard editing.save() else { return NSSound.beep() }
-        window?.close()
+    func close() {
+        panel?.orderOut(nil)
+        panel = nil
+    }
+}
+
+private final class EditorPanel: NSPanel {
+    var onEscape: () -> Void = {}
+
+    convenience init(covering screen: NSScreen) {
+        self.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .popUpMenu
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        setFrame(screen.frame, display: false)
     }
 
-    private static func frame(for pictureSize: NSSize, on screen: NSScreen) -> NSRect {
-        let visible = screen.visibleFrame
-        let scale = min(1, visible.width * screenShare / pictureSize.width, visible.height * screenShare / pictureSize.height)
-        let size = NSSize(width: max(pictureSize.width * scale, minimumSide), height: max(pictureSize.height * scale, minimumSide))
-        return NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2, width: size.width, height: size.height)
+    override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .keyDown, Int(event.keyCode) == kVK_Escape else { return super.sendEvent(event) }
+        onEscape()
     }
 }
