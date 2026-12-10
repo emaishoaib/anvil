@@ -23,6 +23,9 @@ struct EditorView: View {
                     .contentShape(.rect)
                     .onTapGesture {}
                     .overlay {
+                        if editing.isMarkingUp, let area = editing.cropArea { CropShade(area: area, pictureSize: editing.picture.size) }
+                    }
+                    .overlay {
                         if editing.isMarkingUp { MarkingSurface(editing: editing) }
                     }
                     .overlay(alignment: .topTrailing) {

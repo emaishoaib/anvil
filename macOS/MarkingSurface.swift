@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Lies over the picture while it is being marked up and turns presses and drags on it into marks with the chosen tool, or with Text, a click into a place to type. Points are measured in the picture's own points whatever size the picture is shown at, and lines and text are as big in the picture as they look on screen, so a mark looks the same whatever the picture's size.
+/// Lies over the picture while it is being marked up and turns presses and drags on it into marks with the chosen tool, or with Text, a click into a place to type, or with Crop, a drag into the part of the picture to keep. Points are measured in the picture's own points whatever size the picture is shown at, and lines and text are as big in the picture as they look on screen, so a mark looks the same whatever the picture's size.
 struct MarkingSurface: View {
     private static let textSizeOnScreen: CGFloat = 20
 
@@ -15,15 +15,22 @@ struct MarkingSurface: View {
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { drag in
-                                guard editing.tool != .text else { return }
-                                if editing.markBeingDrawn == nil {
-                                    editing.startMark(at: Self.inPicture(drag.startLocation, pointsPerShownPoint), width: editing.tool.lineWidthOnScreen * pointsPerShownPoint)
+                                let start = Self.inPicture(drag.startLocation, pointsPerShownPoint)
+                                let point = Self.inPicture(drag.location, pointsPerShownPoint)
+                                switch editing.tool {
+                                case .text: break
+                                case .crop: editing.crop(from: start, to: point)
+                                default:
+                                    if editing.markBeingDrawn == nil { editing.startMark(at: start, width: editing.tool.lineWidthOnScreen * pointsPerShownPoint) }
+                                    editing.extendMark(to: point)
                                 }
-                                editing.extendMark(to: Self.inPicture(drag.location, pointsPerShownPoint))
                             }
                             .onEnded { drag in
-                                guard editing.tool == .text else { return editing.finishMark() }
-                                editing.startTyping(at: Self.inPicture(drag.startLocation, pointsPerShownPoint), size: Self.textSizeOnScreen * pointsPerShownPoint)
+                                switch editing.tool {
+                                case .text: editing.startTyping(at: Self.inPicture(drag.startLocation, pointsPerShownPoint), size: Self.textSizeOnScreen * pointsPerShownPoint)
+                                case .crop: editing.finishCrop()
+                                default: editing.finishMark()
+                                }
                             }
                     )
                 if let typed = editing.textBeingTyped {

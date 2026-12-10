@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. Stopping marking up throws the marks away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
+/// One screenshot being edited: the file it came from, the picture as it was saved there, whether it is being marked up or only looked at, the tool chosen, and the marks drawn, along with the one still being drawn. A finished mark that shows nothing, such as an arrow that was only clicked, is dropped. Text being typed is kept as a mark when typing ends, by Return, a click elsewhere on the picture, another tool or saving, and dropped by Escape or when it was left empty. A crop dragged out keeps only that part of the picture when it is saved, and a click with the crop tool takes the crop off again. Stopping marking up throws the marks and the crop away. Saving draws the picture as edited at its own size and resolution and writes it over the same file, so the file keeps its name.
 @Observable final class ScreenshotEditing {
     let file: URL
     let picture: NSImage
@@ -12,6 +12,7 @@ import Observation
     private(set) var marks: [Mark] = []
     private(set) var markBeingDrawn: Mark?
     private(set) var textBeingTyped: TextBeingTyped?
+    private(set) var cropArea: CGRect?
 
     /// Text being typed onto the picture: its top-left corner and size in the picture's own points, and what has been typed so far.
     struct TextBeingTyped {
@@ -39,6 +40,7 @@ import Observation
         marks = []
         markBeingDrawn = nil
         textBeingTyped = nil
+        cropArea = nil
     }
 
     func startMark(at point: CGPoint, width: CGFloat) {
@@ -52,6 +54,19 @@ import Observation
     func finishMark() {
         if let markBeingDrawn, markBeingDrawn.isWorthKeeping { marks.append(markBeingDrawn) }
         markBeingDrawn = nil
+    }
+
+    /// Crops to the rectangle between two points, whichever way it was dragged, kept within the picture.
+    func crop(from start: CGPoint, to end: CGPoint) {
+        let dragged = CGRect(x: min(start.x, end.x), y: min(start.y, end.y), width: abs(end.x - start.x), height: abs(end.y - start.y))
+        let area = dragged.intersection(CGRect(origin: .zero, size: picture.size))
+        cropArea = area.isNull ? nil : area
+    }
+
+    /// Keeps the crop just dragged out, or takes the crop off when it was only clicked.
+    func finishCrop() {
+        guard let cropArea, cropArea.width < 1 || cropArea.height < 1 else { return }
+        self.cropArea = nil
     }
 
     /// Opens a place to type with its line centred on the point, keeping any text that was being typed elsewhere.

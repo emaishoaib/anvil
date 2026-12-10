@@ -19,14 +19,16 @@ struct EditedPicture: View {
             }
     }
 
-    /// The edited picture as PNG data, at the picture's own size in pixels and marked with the same size in points, or nothing when it cannot be drawn.
+    /// The edited picture as PNG data, cut down to the crop when there is one, at the picture's own resolution and marked with its size in points, or nothing when it cannot be drawn.
     static func png(of editing: ScreenshotEditing) -> Data? {
         let size = editing.picture.size
+        let kept = editing.cropArea ?? CGRect(origin: .zero, size: size)
         let renderer = ImageRenderer(content: EditedPicture(editing: editing).frame(width: size.width, height: size.height))
         renderer.scale = pixelsPerPoint(in: editing.picture)
-        guard let image = renderer.cgImage else { return nil }
+        let keptPixels = CGRect(x: kept.minX * renderer.scale, y: kept.minY * renderer.scale, width: kept.width * renderer.scale, height: kept.height * renderer.scale).integral
+        guard let image = renderer.cgImage?.cropping(to: keptPixels) else { return nil }
         let bitmap = NSBitmapImageRep(cgImage: image)
-        bitmap.size = size
+        bitmap.size = NSSize(width: CGFloat(image.width) / renderer.scale, height: CGFloat(image.height) / renderer.scale)
         return bitmap.representation(using: .png, properties: [:])
     }
 

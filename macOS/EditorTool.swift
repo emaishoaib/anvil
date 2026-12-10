@@ -1,6 +1,6 @@
 import Foundation
 
-/// The tools in the editor's column for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked. Each draws its lines as thick as they should look on screen, which is much thicker for the highlighter. Blur uses its thickness as how far it blurs.
+/// The tools in the editor's column for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked, and Crop drags out the part of the picture to keep. Each draws its lines as thick as they should look on screen, which is much thicker for the highlighter. Blur uses its thickness as how far it blurs.
 enum EditorTool: CaseIterable {
     case pen
     case arrow
@@ -9,6 +9,7 @@ enum EditorTool: CaseIterable {
     case text
     case highlight
     case blur
+    case crop
 
     var name: String {
         switch self {
@@ -19,6 +20,7 @@ enum EditorTool: CaseIterable {
         case .text: "Text"
         case .highlight: "Highlight"
         case .blur: "Blur"
+        case .crop: "Crop"
         }
     }
 
@@ -31,6 +33,7 @@ enum EditorTool: CaseIterable {
         case .text: "textformat"
         case .highlight: "highlighter"
         case .blur: "drop.halffull"
+        case .crop: "crop"
         }
     }
 
@@ -38,7 +41,7 @@ enum EditorTool: CaseIterable {
         switch self {
         case .highlight: 18
         case .blur: 12
-        case .pen, .arrow, .box, .circle, .text: 4
+        case .pen, .arrow, .box, .circle, .text, .crop: 4
         }
     }
 
@@ -48,7 +51,7 @@ enum EditorTool: CaseIterable {
         case .arrow: .arrow(from: point, to: point, width: width)
         case .box: .box(from: point, to: point, width: width)
         case .circle: .circle(from: point, to: point, width: width)
-        case .text: nil
+        case .text, .crop: nil
         case .highlight: .highlight(points: [point], width: width)
         case .blur: .blur(from: point, to: point, radius: width)
         }
