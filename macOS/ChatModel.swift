@@ -2,7 +2,7 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, whether it is saved into Claude desktop, the question asked before leaving, the name being typed while renaming, and the skills offered after a slash. Leaving saves the chat into Claude desktop or moves its files to the Trash, and then tells whoever holds the chat, passing on any prompt that was waiting to start a new chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, whether it is saved into Claude desktop, the question asked before leaving, the name being typed while renaming, and the skills offered after a slash. Leaving saves the chat into Claude desktop or moves its files to the Trash, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let setup: ChatSetup
     let signIn: ClaudeSignIn
@@ -18,8 +18,7 @@ import Observation
         didSet { slashCommands.update(for: prompt, in: folder) }
     }
     private var highlightedChoice: CardChoice?
-    @ObservationIgnored private var promptAfterLeaving: String?
-    @ObservationIgnored var onLeave: (_ waitingPrompt: String?) -> Void = { _ in }
+    @ObservationIgnored var onLeave: () -> Void = {}
 
     init(setup: ChatSetup, signIn: ClaudeSignIn, update: ClaudeUpdate) {
         self.setup = setup
@@ -81,15 +80,6 @@ import Observation
         prompt = ""
     }
 
-    /// Sends the prompt, unless Claude is still answering or Claude Code is being updated, in which case it waits in the field.
-    func sendOrHold(_ text: String) {
-        guard canSend else {
-            prompt = text
-            return
-        }
-        send(text)
-    }
-
     private var canSend: Bool {
         session?.isAnswering != true && update.state != .updating
     }
@@ -128,16 +118,8 @@ import Observation
         question = .leave
     }
 
-    /// Leaves as `leave()` does, and passes the prompt on once the chat is left, so a new chat can start with it. If chatting goes on instead, the prompt moves into the field to send here.
-    func leave(thenSending text: String) {
-        promptAfterLeaving = text
-        leave()
-    }
-
     func keepChatting() {
         question = nil
-        if let promptAfterLeaving { prompt = promptAfterLeaving }
-        promptAfterLeaving = nil
     }
 
     /// Saves the chat into Claude desktop, so leaving it no longer asks. Before the first prompt there is nothing for Claude desktop to take yet, so it is saved when the chat is left.
@@ -183,11 +165,9 @@ import Observation
     }
 
     private func finishLeaving() {
-        let waiting = promptAfterLeaving
         question = nil
-        promptAfterLeaving = nil
         nameDraft = nil
-        onLeave(waiting)
+        onLeave()
     }
 
     /// Puts the selected skill or command in the prompt, followed by a space so anything after it can be typed straight away, which also closes the list.

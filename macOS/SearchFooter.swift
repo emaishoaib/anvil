@@ -76,10 +76,6 @@ struct SearchFooter: View {
                     CommandIcon(command: .settings)
                     Text("Add Key Swap")
                         .foregroundStyle(.secondary)
-                case .phraseForm(let phrase, _):
-                    CommandIcon(command: .settings)
-                    Text("Edit \(phrase.title)")
-                        .foregroundStyle(.secondary)
                 case .settings:
                     CommandIcon(command: .settings)
                     if let message {
@@ -213,7 +209,6 @@ struct SearchFooter: View {
         if case .wordEntry = mode { return "Open in Dictionary" }
         if case .quickLinkForm(let kind, _) = mode { return kind.saveTitle }
         if case .keySwapForm = mode { return "Add Key Swap" }
-        if case .phraseForm(let phrase, _) = mode { return "Save \(phrase.title)" }
         if case .ruleForm(let group, let isNew, _) = mode { return "\(isNew ? "Create" : "Update") \(group.itemName)" }
         return switch selected {
         case .answer: "Copy Answer"

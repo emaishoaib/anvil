@@ -96,7 +96,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .launcher: LauncherKeys.shared
         case .windows: WindowKeys.shared
         case .rules: RuleKeys.shared
-        case .ai: AIKeys.shared
         case .screenshots: ScreenshotKeys.shared
         default: nil
         }

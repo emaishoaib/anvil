@@ -10,7 +10,6 @@ enum SearchMode: Equatable {
     case settings
     case ruleForm(RuleGroup, isNew: Bool, query: String)
     case keySwapForm(query: String)
-    case phraseForm(SpokenPhrase, query: String)
     case currencyPicker(fromSettings: Bool, query: String)
     case askClaude
     case desktopSessions
@@ -25,13 +24,13 @@ enum SearchMode: Equatable {
         case .askClaude: "Ask Claude…"
         case .desktopSessions: "Search chats, or press Tab for a new chat…"
         case .currencyPicker: "Search currencies to add…"
-        case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm, .phraseForm: ""
+        case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm: ""
         }
     }
 
     var hasSearchField: Bool {
         switch self {
-        case .quickLinkForm, .ruleForm, .keySwapForm, .phraseForm: false
+        case .quickLinkForm, .ruleForm, .keySwapForm: false
         default: true
         }
     }

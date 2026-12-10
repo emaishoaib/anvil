@@ -1,9 +1,8 @@
-import ClaudeKit
 import Foundation
 import LauncherKit
 import WindowKit
 
-/// Which of Anvil's own preferences go in which section of the settings file, each under a plain name of its own in that section: the General settings with the tool switches and the currency table's currencies, the AI settings, and the Windows settings with every window shortcut and snap zone. Each section names the file it used to be, so that file can be brought in. Every entry carries its default, saved the way the preference itself is, and the defaults are registered so a setting never changed still has a value to write.
+/// Which of Anvil's own preferences go in which section of the settings file, each under a plain name of its own in that section: the General settings with the tool switches and the currency table's currencies, and the Windows settings with every window shortcut and snap zone. Each section names the file it used to be, so that file can be brought in. Every entry carries its default, saved the way the preference itself is, and the defaults are registered so a setting never changed still has a value to write.
 enum MirroredSettings {
     struct Section {
         let name: String
@@ -17,7 +16,7 @@ enum MirroredSettings {
         let defaultValue: Any
     }
 
-    static let sections = [general, ai, windows]
+    static let sections = [general, windows]
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: sections.flatMap(\.entries).map { ($0.key, $0.defaultValue) }))
@@ -30,14 +29,6 @@ enum MirroredSettings {
             Entry(name: "currencies", key: ChosenCurrencies.savedKey, defaultValue: CurrencyChoices.startingCodes()),
             Entry(name: "workingAnimation", key: WorkingAnimation.savedKey, defaultValue: WorkingAnimation.defaultChoice.rawValue),
         ] + Tool.allCases.filter(\.canBeTurnedOff).map { Entry(name: "use.\($0.rawValue)", key: $0.isOnKey, defaultValue: $0.isOnByDefault) })
-    }
-
-    private static var ai: Section {
-        Section(name: "ai", oldFile: "ai.json", entries: [
-            Entry(name: "listenShortcut", key: AIKeys.savedKey, defaultValue: AIKeys.defaultCombo.savedText),
-            Entry(name: "afterSending", key: AfterSending.savedKey, defaultValue: AfterSending.defaultChoice.rawValue),
-            Entry(name: "unnamedSpeech", key: UnnamedSpeech.savedKey, defaultValue: UnnamedSpeech.defaultSession.rawValue),
-        ] + SpokenPhrase.allCases.map { Entry(name: "\($0).phrase", key: $0.savedKey, defaultValue: $0.defaultPhrase) })
     }
 
     private static var windows: Section {

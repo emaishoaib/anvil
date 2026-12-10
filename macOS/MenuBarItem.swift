@@ -1,6 +1,6 @@
 import AppKit
 
-/// Anvil's icon in the menu bar and the small menu it opens, with a greyed line saying what Anvil is doing while it works, Check for Updates and Quit. It is a plain AppKit status item rather than a SwiftUI menu bar extra, so that the icon's layer can be animated: it strikes as the search bar opens, and strikes over and over or glows, whichever is chosen in the settings, while Anvil listens or sets up Logitech devices. The choice is read each time Anvil starts or stops working.
+/// Anvil's icon in the menu bar and the small menu it opens, with a greyed line saying what Anvil is doing while it works, Check for Updates and Quit. It is a plain AppKit status item rather than a SwiftUI menu bar extra, so that the icon's layer can be animated: it strikes as the search bar opens, and strikes over and over or glows, whichever is chosen in the settings, while Anvil sets up Logitech devices. The choice is read each time Anvil starts or stops working.
 final class MenuBarItem: NSObject, NSMenuDelegate {
     static let shared = MenuBarItem()
 
@@ -36,15 +36,9 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
         StrikeAnimation.play(on: button)
     }
 
-    /// What Anvil is doing, with listening first since it is what the animation most likely means, or nothing while Anvil is idle. The animation starts as soon as the listening shortcut is pressed, since getting ready to listen can take a while the first time.
+    /// What Anvil is doing, or nothing while Anvil is idle.
     private static var activityTitle: String? {
-        switch Listener.shared.state {
-        case .starting: return "Getting ready to listen…"
-        case .listening: return "Listening…"
-        case .idle, .stopping: break
-        }
-        if LogitechDevices.shared.isBusy { return "Setting up Logitech devices…" }
-        return nil
+        LogitechDevices.shared.isBusy ? "Setting up Logitech devices…" : nil
     }
 
     /// Shows the activity line and the separator under it only while Anvil is busy, so an idle Anvil's menu has neither.

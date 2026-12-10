@@ -58,23 +58,6 @@ final class SearchBar {
         return ContinuousClock.now - hiddenAt < SearchMemory.current.duration
     }
 
-    /// Sends what was said by voice to Claude, then shows the chat it went to where the after-sending setting says: in the bar in AI mode, in a chat window of its own, or in Claude desktop. When the bar is needed to go on, Claude desktop is passed over for the bar, and a prompt that went to a chat already in a window brings that window forward whatever the setting.
-    func sendSpoken(_ said: String) {
-        if !panel.isVisible { refreshModel() }
-        switch model.sendSpoken(said) {
-        case .nowhere: return
-        case .chatWindow(let window): return bringForward(window)
-        case .bar: break
-        }
-        if AfterSending.current == .claudeDesktop, !model.needsBarAfterSpeaking {
-            hide()
-            return model.handOverToClaudeDesktop()
-        }
-        if AfterSending.current == .chatWindow, popOutChat() { return }
-        if !panel.isVisible { show(refreshingModel: false) }
-        panel.makeKeyAndOrderFront(nil)
-    }
-
     /// Takes the bar off the screen so it stays out of the picture, lets you drag over part of the screen, and saves the screenshot to the Desktop, beeping when it cannot be saved. The bar comes back as it was afterwards, whether the screenshot was taken or cancelled, and pressing the shortcut again while a screenshot is being taken does nothing.
     func takeScreenshot() {
         guard !isTakingScreenshot else { return }
@@ -147,10 +130,6 @@ final class SearchBar {
 
     func showCurrencyPicker() {
         model.showCurrencyPicker()
-    }
-
-    func showPhraseForm(_ phrase: SpokenPhrase) {
-        model.showPhraseForm(phrase)
     }
 
     func presentModal<Result>(_ present: () -> Result) -> Result {

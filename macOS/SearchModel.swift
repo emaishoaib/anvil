@@ -18,7 +18,6 @@ import Observation
     var quickLinkField = QuickLinkField.name
     var ruleDraft = RuleDraft()
     var keySwapDraft = KeySwapDraft()
-    var phraseDraft = ""
     private(set) var actionPanel: ActionPanel?
     private(set) var review: UninstallReview?
     private(set) var desktopSessionList: DesktopSessionList?
@@ -82,7 +81,6 @@ import Observation
         draft = QuickLink()
         ruleDraft = RuleDraft()
         keySwapDraft = KeySwapDraft()
-        phraseDraft = ""
         entryPage = ""
         field = .query
         mode = .launcher
@@ -229,13 +227,6 @@ import Observation
         query = ""
     }
 
-    func showPhraseForm(_ phrase: SpokenPhrase) {
-        settings.finishEditing()
-        phraseDraft = phrase.current
-        mode = .phraseForm(phrase, query: query)
-        query = ""
-    }
-
     func clearSelectedShortcut() -> Bool {
         mode == .settings && settings.clearSelectedShortcut()
     }
@@ -277,7 +268,7 @@ import Observation
             if settings.goUp() { return true }
             mode = .launcher
             query = ""
-        case .ruleForm(_, _, let previousQuery), .keySwapForm(let previousQuery), .phraseForm(_, let previousQuery):
+        case .ruleForm(_, _, let previousQuery), .keySwapForm(let previousQuery):
             settings.reload()
             mode = .settings
             query = previousQuery
@@ -305,7 +296,6 @@ import Observation
     func saveDraft() {
         if case .ruleForm = mode { return saveRuleDraft() }
         if case .keySwapForm = mode { return saveKeySwapDraft() }
-        if case .phraseForm(let phrase, _) = mode { return savePhraseDraft(phrase) }
         guard draft.isComplete else { return NSSound.beep() }
         QuickLinkLibrary.shared.save(draft)
         _ = goBack()
@@ -339,7 +329,7 @@ import Observation
     /// Lets go of the chat in AI mode without ending it, so it can carry on in a window of its own, and goes back to the launcher, unpinned.
     func releaseChat() -> ChatModel? {
         guard mode == .askClaude, let chat = chatModel else { return nil }
-        chat.onLeave = { _ in }
+        chat.onLeave = {}
         chatModel = nil
         isPinned = false
         wantsExpanded = false
@@ -357,11 +347,6 @@ import Observation
     private func saveKeySwapDraft() {
         guard let keySwap = keySwapDraft.keySwap else { return NSSound.beep() }
         KeySwapLibrary.shared.add(keySwap)
-        _ = goBack()
-    }
-
-    private func savePhraseDraft(_ phrase: SpokenPhrase) {
-        guard phrase.save(phraseDraft) else { return NSSound.beep() }
         _ = goBack()
     }
 
@@ -424,7 +409,7 @@ import Observation
         case .settings:
             results = []
             settings.filter(query)
-        case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm, .phraseForm, .askClaude:
+        case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm, .askClaude:
             results = []
         case .desktopSessions:
             results = []
@@ -492,104 +477,15 @@ import Observation
         hold(ChatModel(setup: chatSetup, signIn: claudeSignIn, update: claudeUpdate))
     }
 
-    /// Makes the chat the one AI mode shows, and goes back to the chat list once it is left, starting a new chat with any prompt that was waiting for it to be left.
+    /// Makes the chat the one AI mode shows, and goes back to the chat list once it is left.
     private func hold(_ chat: ChatModel) -> ChatModel {
-        chat.onLeave = { [weak self, weak chat] waiting in
+        chat.onLeave = { [weak self, weak chat] in
             guard let self, let chat, chatModel === chat else { return }
             chatModel = nil
             showDesktopSessions()
-            if let waiting { startNewChat(waiting) }
         }
         chatModel = chat
         return chat
-    }
-
-    /// Where a prompt said by voice went: nowhere, to the chat in the bar, or to a chat already showing in a window of its own.
-    enum SentTo {
-        case nowhere
-        case bar
-        case chatWindow(ChatWindow)
-    }
-
-    /// Sends what was said by voice to the session it names, beeping if nothing is left once the session's name is dropped.
-    func sendSpoken(_ said: String) -> SentTo {
-        let spoken = SpokenPhrase.prompt(in: said)
-        guard !spoken.text.isEmpty else {
-            NSSound.beep()
-            return .nowhere
-        }
-        switch spoken.session {
-        case .new:
-            sendToNewChat(spoken.text)
-            return .bar
-        case .last:
-            return sendToLastSession(spoken.text)
-        }
-    }
-
-    /// Whether what was said by voice needs the search bar to go on: a question waits before leaving the chat, or the prompt waits in the field while Claude is busy.
-    var needsBarAfterSpeaking: Bool {
-        guard let chatModel, chatModel.isStarted else { return true }
-        return chatModel.question != nil || !chatModel.isPromptEmpty
-    }
-
-    /// Opens the chat in Claude desktop and lets go of it once Claude has answered, so Claude desktop alone carries the session on from there, and the next prompt said by voice reads it afresh from its file.
-    func handOverToClaudeDesktop() {
-        guard let chat = chatModel, let session = chat.session else { return }
-        Task { await ClaudeDesktop.open(session.sessionID) }
-        Task {
-            await Self.answered(session)
-            guard chatModel === chat, chat.question == nil else { return }
-            chat.save()
-        }
-    }
-
-    /// Waits until Claude has started answering and then finished, since a prompt sent after the chat's earlier turns are read has not started yet when this begins.
-    private static func answered(_ chat: ClaudeChatSession) async {
-        var hasStarted = false
-        for await isAnswering in Observations({ chat.isAnswering }) {
-            if isAnswering {
-                hasStarted = true
-            } else if hasStarted {
-                return
-            }
-        }
-    }
-
-    /// A chat already going on in AI mode gets it, since leaving that chat for another could lose it. Otherwise it goes to the Claude desktop session used last, in the window already showing it if there is one, or else here with its earlier turns read first so they show above it, or to a new chat if there is no session at all.
-    private func sendToLastSession(_ prompt: String) -> SentTo {
-        if let chatModel, chatModel.isStarted {
-            chatModel.sendOrHold(prompt)
-            return .bar
-        }
-        guard let session = DesktopSessionFiles.lastUsed() else {
-            startNewChat(prompt)
-            return .bar
-        }
-        if let window = ChatWindows.shared.window(running: session.sessionID) {
-            window.chat.sendOrHold(prompt)
-            return .chatWindow(window)
-        }
-        let chat = carryOn(session)
-        Task {
-            await chat.loadHistory()
-            chat.sendOrHold(prompt)
-        }
-        return .bar
-    }
-
-    /// A chat going on in AI mode is left first. A saved one is left straight away, and an unsaved one asks the usual question, with the new chat starting once it is left, or the prompt moving into the field to send here if chatting goes on.
-    private func sendToNewChat(_ prompt: String) {
-        guard let chatModel, chatModel.isStarted else { return startNewChat(prompt) }
-        chatModel.leave(thenSending: prompt)
-    }
-
-    private func startNewChat(_ prompt: String) {
-        let chat = newChat()
-        desktopSessionList = nil
-        mode = .askClaude
-        query = ""
-        chat.sendOrHold(prompt)
     }
 
     /// Opens AI mode on the list of Claude desktop sessions, where typing narrows it and Tab starts a new chat. It only opens from the launcher, and only while the AI tool is on.

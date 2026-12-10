@@ -8,7 +8,7 @@ final class ChatWindows {
 
     func open(_ chat: ChatModel, at frame: NSRect) {
         let window = ChatWindow(chat: chat, frame: frame)
-        chat.onLeave = { [weak self, weak window] _ in
+        chat.onLeave = { [weak self, weak window] in
             guard let window else { return }
             window.close()
             self?.windows.removeAll { $0 === window }

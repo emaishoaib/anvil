@@ -74,9 +74,6 @@ struct SearchBarView: View {
         } else if case .keySwapForm = model.mode {
             Divider()
             KeySwapForm(draft: $model.keySwapDraft)
-        } else if case .phraseForm(let phrase, _) = model.mode {
-            Divider()
-            PhraseForm(draft: $model.phraseDraft, phrase: phrase)
         } else if case .uninstallReview = model.mode, let review = model.review {
             Divider()
             UninstallReviewList(review: review, query: model.query)
