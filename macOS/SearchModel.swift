@@ -1,5 +1,4 @@
 import AppKit
-import ClaudeKit
 import LauncherKit
 import Observation
 

@@ -1,5 +1,4 @@
 import AppKit
-import ClaudeKit
 import Observation
 
 /// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and whether it is about to be discarded. Discarding lets Claude Code go, and then tells whoever holds the chat.
