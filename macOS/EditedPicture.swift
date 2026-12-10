@@ -1,0 +1,28 @@
+import AppKit
+import SwiftUI
+
+/// The screenshot as edited, drawn at whatever size it is given. The editor shows it in its window, and saving draws the same view at the picture's own size and resolution, so what is saved is what was shown.
+struct EditedPicture: View {
+    let editing: ScreenshotEditing
+
+    var body: some View {
+        Image(nsImage: editing.picture)
+            .resizable()
+    }
+
+    /// The edited picture as PNG data, at the picture's own size in pixels and marked with the same size in points, or nothing when it cannot be drawn.
+    static func png(of editing: ScreenshotEditing) -> Data? {
+        let size = editing.picture.size
+        let renderer = ImageRenderer(content: EditedPicture(editing: editing).frame(width: size.width, height: size.height))
+        renderer.scale = pixelsPerPoint(in: editing.picture)
+        guard let image = renderer.cgImage else { return nil }
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        bitmap.size = size
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    private static func pixelsPerPoint(in picture: NSImage) -> CGFloat {
+        guard let representation = picture.representations.first, representation.pixelsWide > 0 else { return 1 }
+        return CGFloat(representation.pixelsWide) / picture.size.width
+    }
+}
