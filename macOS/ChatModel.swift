@@ -2,16 +2,15 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and the question asked before leaving. Leaving lets Claude Code go, and then tells whoever holds the chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and whether it is about to be discarded. Discarding lets Claude Code go, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let signIn: ClaudeSignIn
     let update: ClaudeUpdate
     private(set) var session: ClaudeChatSession?
-    private(set) var question: ChatQuestion? {
-        didSet { highlightedChoice = nil }
+    private(set) var isAboutToDiscard = false
+    var prompt = "" {
+        didSet { isAboutToDiscard = false }
     }
-    var prompt = ""
-    private var highlightedChoice: CardChoice?
     @ObservationIgnored var onLeave: () -> Void = {}
 
     init(signIn: ClaudeSignIn, update: ClaudeUpdate) {
@@ -31,16 +30,14 @@ import Observation
 
     var state: ChatState {
         if let session {
+            if isAboutToDiscard { return .aboutToDiscard }
             if session.isAnswering { return .answering }
             switch update.state {
             case .needed, .failed: return .outdated
             case .updating: return .updating
             case .notNeeded: break
             }
-            return switch question {
-            case .leave: .askingToLeave
-            case nil: .started
-            }
+            return .started
         }
         return switch signIn.state {
         case .signedOut: .signedOut
@@ -87,62 +84,20 @@ import Observation
         session?.stop()
     }
 
-    /// Leaves straight away when nothing was sent yet, and otherwise asks first.
+    /// Discards the chat straight away when nothing was sent yet or it is already about to be discarded, and otherwise says first that it will be.
     func leave() {
-        guard isStarted else { return finishLeaving() }
-        question = .leave
+        guard isStarted, !isAboutToDiscard else { return discard() }
+        isAboutToDiscard = true
     }
 
-    func keepChatting() {
-        question = nil
-    }
-
-    func discard() {
+    private func discard() {
         session?.end()
-        finishLeaving()
+        isAboutToDiscard = false
+        onLeave()
     }
 
     /// Lets Claude Code go, as when the search bar starts afresh.
     func end() {
         session?.end()
-    }
-
-    private func finishLeaving() {
-        question = nil
-        onLeave()
-    }
-
-    /// The buttons of the question card at the end of the chat, left to right, or none when no card is asking.
-    var cardChoices: [CardChoice] {
-        switch state {
-        case .askingToLeave: CardChoice.leaving
-        default: []
-        }
-    }
-
-    /// The button Return presses on the question card, which is the rightmost one until the arrows move the highlight.
-    var cardChoice: CardChoice? {
-        guard let highlightedChoice, cardChoices.contains(highlightedChoice) else { return cardChoices.last }
-        return highlightedChoice
-    }
-
-    func moveCardChoice(by offset: Int) -> Bool {
-        guard let cardChoice, let index = cardChoices.firstIndex(of: cardChoice) else { return false }
-        highlightedChoice = cardChoices[min(max(index + offset, 0), cardChoices.count - 1)]
-        return true
-    }
-
-    func chooseCardChoice() -> Bool {
-        guard let cardChoice else { return false }
-        choose(cardChoice)
-        return true
-    }
-
-    func choose(_ choice: CardChoice) {
-        highlightedChoice = nil
-        switch choice {
-        case .keepChatting: keepChatting()
-        case .leave: discard()
-        }
     }
 }

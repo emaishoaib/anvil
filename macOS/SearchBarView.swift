@@ -80,7 +80,7 @@ struct SearchBarView: View {
             Divider()
             CurrencyPickerView(picker: picker, query: model.query)
         } else if model.mode == .askClaude, let chat = model.chatModel {
-            ClaudeChat(chat: chat.session, state: chat.state, update: chat.update.state, isExpanded: model.isExpanded, cardChoice: chat.cardChoice, choose: chat.choose)
+            ClaudeChat(chat: chat.session, state: chat.state, update: chat.update.state, isExpanded: model.isExpanded)
             Divider()
         } else if model.mode == .settings {
             Divider()
@@ -103,7 +103,7 @@ struct SearchBarView: View {
         if case .uninstallReview = model.mode, let review = model.review {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, message: review.summary, performAction: { _ = model.moveTickedToTrash() })
         } else if model.mode == .askClaude, let chat = model.chatModel {
-            SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, chatState: chat.state, cardChoice: chat.cardChoice, chatName: ChatName(chat: chat), dividerEdge: .bottom)
+            SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, chatState: chat.state, chatName: ChatName(chat: chat), dividerEdge: .bottom)
         } else if model.mode == .settings {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, settingAction: model.settings.selectedActionTitle, message: model.settings.message)
         } else if case .currencyPicker = model.mode, let picker = model.currencyPicker {

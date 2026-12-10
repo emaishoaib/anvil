@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The keys a chat answers wherever it is shown. A question card's buttons move with left and right and Return presses one. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Otherwise Return sends the prompt.
+/// The keys a chat answers wherever it is shown. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, says the chat will be discarded, and discards it when pressed again. Otherwise Return sends the prompt.
 enum ChatKeys {
     enum Outcome {
         case handled
@@ -10,7 +10,6 @@ enum ChatKeys {
     }
 
     static func handle(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, editor: NSTextView?) -> Outcome {
-        if card(keyCode, in: chat) { return .handled }
         if keyCode == kVK_Return, modifiers.contains(.shift), let editor {
             editor.insertNewlineIgnoringFieldEditor(nil)
             return .handled
@@ -22,15 +21,6 @@ enum ChatKeys {
             return .handled
         }
         return .notForChat
-    }
-
-    private static func card(_ keyCode: Int, in chat: ChatModel) -> Bool {
-        switch keyCode {
-        case kVK_LeftArrow: chat.moveCardChoice(by: -1)
-        case kVK_RightArrow: chat.moveCardChoice(by: 1)
-        case kVK_Return, kVK_ANSI_KeypadEnter: chat.chooseCardChoice()
-        default: false
-        }
     }
 
     private static func signIn(_ keyCode: Int, in chat: ChatModel) -> Bool {
@@ -54,8 +44,7 @@ enum ChatKeys {
     private static func ending(_ keyCode: Int, in chat: ChatModel) -> Bool {
         switch (chat.state, keyCode) {
         case (.answering, kVK_Escape): chat.stop()
-        case (.started, kVK_Escape), (.outdated, kVK_Escape): chat.leave()
-        case (.askingToLeave, kVK_Escape): chat.keepChatting()
+        case (.started, kVK_Escape), (.outdated, kVK_Escape), (.aboutToDiscard, kVK_Escape): chat.leave()
         default: return false
         }
         return true
