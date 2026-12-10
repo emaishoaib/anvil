@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. A newer screenshot takes its place and starts the wait again.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. A newer screenshot takes its place and starts the wait again.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -18,7 +18,7 @@ final class ScreenshotThumbnail {
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
         let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
         let visible = screen.visibleFrame
-        panel.contentView = NSHostingView(rootView: ThumbnailView(picture: picture))
+        panel.contentView = ThumbnailHostingView(rootView: ThumbnailView(picture: picture) { [weak self] in self?.edit(file) })
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
@@ -28,6 +28,13 @@ final class ScreenshotThumbnail {
             guard !Task.isCancelled else { return }
             await fadeAway()
         }
+    }
+
+    private func edit(_ file: URL) {
+        hiding?.cancel()
+        let screen = panel.screen
+        panel.orderOut(nil)
+        ScreenshotEditor.shared.open(file, on: screen)
     }
 
     private func fadeAway() async {
@@ -57,10 +64,16 @@ private final class ThumbnailPanel: NSPanel {
     }
 }
 
+/// Takes the click that opens the editor even while Anvil is not the active app, instead of spending it on bringing Anvil forward.
+private final class ThumbnailHostingView: NSHostingView<ThumbnailView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 private struct ThumbnailView: View {
     private static let cornerRadius: CGFloat = 8
 
     let picture: NSImage
+    let edit: () -> Void
 
     var body: some View {
         Image(nsImage: picture)
@@ -68,5 +81,8 @@ private struct ThumbnailView: View {
             .scaledToFit()
             .clipShape(.rect(cornerRadius: Self.cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius).strokeBorder(.white.opacity(0.6), lineWidth: 1))
+            .contentShape(.rect)
+            .onTapGesture(perform: edit)
+            .help("Edit Screenshot")
     }
 }
