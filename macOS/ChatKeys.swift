@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The keys a chat answers wherever it is shown. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Otherwise Return sends the prompt.
+/// The keys a chat answers wherever it is shown. A question card's buttons move with left and right and Return presses one. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Otherwise Return sends the prompt.
 enum ChatKeys {
     enum Outcome {
         case handled
@@ -10,7 +10,6 @@ enum ChatKeys {
     }
 
     static func handle(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel, editor: NSTextView?) -> Outcome {
-        if chat.slashCommands.isShowing, slashCommand(keyCode, modifiers: modifiers, in: chat) { return .handled }
         if card(keyCode, in: chat) { return .handled }
         if keyCode == kVK_Return, modifiers.contains(.shift), let editor {
             editor.insertNewlineIgnoringFieldEditor(nil)
@@ -23,18 +22,6 @@ enum ChatKeys {
             return .handled
         }
         return .notForChat
-    }
-
-    private static func slashCommand(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel) -> Bool {
-        guard modifiers.intersection([.command, .shift, .option, .control]).isEmpty else { return false }
-        switch keyCode {
-        case kVK_UpArrow: chat.slashCommands.moveSelection(by: -1)
-        case kVK_DownArrow: chat.slashCommands.moveSelection(by: 1)
-        case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Tab: chat.completeSlashCommand()
-        case kVK_Escape: chat.dismissSlashCommands()
-        default: return false
-        }
-        return true
     }
 
     private static func card(_ keyCode: Int, in chat: ChatModel) -> Bool {

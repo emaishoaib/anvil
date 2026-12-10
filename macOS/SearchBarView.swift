@@ -81,12 +81,6 @@ struct SearchBarView: View {
             CurrencyPickerView(picker: picker, query: model.query)
         } else if model.mode == .askClaude, let chat = model.chatModel {
             ClaudeChat(chat: chat.session, state: chat.state, update: chat.update.state, isExpanded: model.isExpanded, cardChoice: chat.cardChoice, choose: chat.choose)
-                .overlay(alignment: .bottom) {
-                    if chat.slashCommands.isShowing {
-                        SlashCommandList(picker: chat.slashCommands, complete: chat.completeSlashCommand)
-                            .padding(Self.actionPanelPadding)
-                    }
-                }
             Divider()
         } else if model.mode == .settings {
             Divider()

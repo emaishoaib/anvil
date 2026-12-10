@@ -2,18 +2,15 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, the question asked before leaving, and the skills offered after a slash. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, and the question asked before leaving. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let signIn: ClaudeSignIn
     let update: ClaudeUpdate
-    let slashCommands = SlashCommandPicker()
     private(set) var session: ClaudeChatSession?
     private(set) var question: ChatQuestion? {
         didSet { highlightedChoice = nil }
     }
-    var prompt = "" {
-        didSet { slashCommands.update(for: prompt, in: ClaudeChatSession.folder) }
-    }
+    var prompt = ""
     private var highlightedChoice: CardChoice?
     @ObservationIgnored var onLeave: () -> Void = {}
 
@@ -114,16 +111,6 @@ import Observation
     private func finishLeaving() {
         question = nil
         onLeave()
-    }
-
-    /// Puts the selected skill or command in the prompt, followed by a space so anything after it can be typed straight away, which also closes the list.
-    func completeSlashCommand() {
-        guard let command = slashCommands.selectedCommand else { return }
-        prompt = "/\(command.name) "
-    }
-
-    func dismissSlashCommands() {
-        slashCommands.dismiss(prompt: prompt)
     }
 
     /// The buttons of the question card at the end of the chat, left to right, or none when no card is asking.
