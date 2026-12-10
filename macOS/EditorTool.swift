@@ -1,12 +1,13 @@
 import Foundation
 
-/// The tools in the editor's column for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked.
+/// The tools in the editor's column for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked. Each draws its lines as thick as they should look on screen, which is much thicker for the highlighter.
 enum EditorTool: CaseIterable {
     case pen
     case arrow
     case box
     case circle
     case text
+    case highlight
 
     var name: String {
         switch self {
@@ -15,6 +16,7 @@ enum EditorTool: CaseIterable {
         case .box: "Box"
         case .circle: "Circle"
         case .text: "Text"
+        case .highlight: "Highlight"
         }
     }
 
@@ -25,6 +27,14 @@ enum EditorTool: CaseIterable {
         case .box: "rectangle"
         case .circle: "circle"
         case .text: "textformat"
+        case .highlight: "highlighter"
+        }
+    }
+
+    var lineWidthOnScreen: CGFloat {
+        switch self {
+        case .highlight: 18
+        case .pen, .arrow, .box, .circle, .text: 4
         }
     }
 
@@ -35,6 +45,7 @@ enum EditorTool: CaseIterable {
         case .box: .box(from: point, to: point, width: width)
         case .circle: .circle(from: point, to: point, width: width)
         case .text: nil
+        case .highlight: .highlight(points: [point], width: width)
         }
     }
 }
