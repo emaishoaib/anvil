@@ -20,7 +20,6 @@ import Observation
     var keySwapDraft = KeySwapDraft()
     private(set) var actionPanel: ActionPanel?
     private(set) var review: UninstallReview?
-    private(set) var desktopSessionList: DesktopSessionList?
     private(set) var currencyPicker: CurrencyPicker?
     private(set) var timesOpened = 0
     private(set) var isPinned = false
@@ -75,7 +74,6 @@ import Observation
         launchCounts = SavedLaunchCounts.load()
         actionPanel = nil
         review = nil
-        desktopSessionList = nil
         currencyPicker = nil
         arguments = LinkArguments()
         draft = QuickLink()
@@ -96,10 +94,6 @@ import Observation
         if mode == .settings { return settings.moveSelection(by: offset) }
         if case .uninstallReview = mode {
             review?.moveSelection(by: offset, matching: query)
-            return
-        }
-        if mode == .desktopSessions {
-            desktopSessionList?.moveSelection(by: offset, matching: query)
             return
         }
         if case .currencyPicker = mode {
@@ -131,7 +125,6 @@ import Observation
 
     func openSelected() {
         if mode == .askClaude { return chatModel?.sendPrompt() ?? () }
-        if mode == .desktopSessions { return continueSelectedChat() }
         if case .currencyPicker = mode { return currencyPicker?.addSelected(matching: query) == true ? () : NSSound.beep() }
         if mode == .settings {
             if let setting = settings.selectedSetting { open(setting) }
@@ -238,17 +231,14 @@ import Observation
         case .defineWord, .uninstallApp:
             mode = .launcher
             query = ""
-        case .desktopSessions:
-            desktopSessionList = nil
-            mode = .launcher
-            query = ""
         case .askClaude:
             if let chatModel, chatModel.isStarted {
                 chatModel.leave()
                 return true
             }
             chatModel = nil
-            showDesktopSessions()
+            mode = .launcher
+            query = ""
         case .uninstallReview(let previousQuery):
             review = nil
             mode = .uninstallApp
@@ -399,9 +389,6 @@ import Observation
             settings.filter(query)
         case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm, .askClaude:
             results = []
-        case .desktopSessions:
-            results = []
-            desktopSessionList?.select(0)
         case .currencyPicker:
             results = []
             currencyPicker?.select(0)
@@ -429,7 +416,7 @@ import Observation
             let removableApps = appsOtherThanAnvil.filter(\.isRemovable).map(\.url)
             LeftoverIndexStore.shared.search(AppCatalog.shared.apps.map(\.url)) { AppSizes.shared.measure(removableApps, with: $0) }
         case .enterAIMode:
-            showDesktopSessions()
+            startChat()
         }
         query = ""
     }
@@ -439,61 +426,36 @@ import Observation
         chatModel?.isStarted == true || claudeSignIn.state == .signingIn
     }
 
-    /// Carries on the selected chat in AI mode. Its earlier turns show once the bar has finished sliding into AI mode.
-    private func continueSelectedChat() {
-        guard let session = desktopSessionList?.selectedSession(matching: query) else { return NSSound.beep() }
-        let chat = carryOn(session)
-        let swap = PanelAnimation.isReduced ? Duration.zero : .seconds(SearchBarView.swapSeconds)
-        Task { await chat.loadHistory(showingAfter: swap) }
-    }
-
-    private func carryOn(_ session: DesktopSession) -> ChatModel {
-        let chat = hold(ChatModel(resuming: session, setup: chatSetup, signIn: claudeSignIn, update: claudeUpdate))
-        desktopSessionList = nil
-        wantsExpanded = false
-        mode = .askClaude
-        query = ""
-        claudeSignIn.check()
-        return chat
-    }
-
     @discardableResult
     private func newChat() -> ChatModel {
         hold(ChatModel(setup: chatSetup, signIn: claudeSignIn, update: claudeUpdate))
     }
 
-    /// Makes the chat the one AI mode shows, and goes back to the chat list once it is left.
+    /// Makes the chat the one AI mode shows, and goes back to the launcher once it is left.
     private func hold(_ chat: ChatModel) -> ChatModel {
         chat.onLeave = { [weak self, weak chat] in
             guard let self, let chat, chatModel === chat else { return }
             chatModel = nil
-            showDesktopSessions()
+            mode = .launcher
+            query = ""
         }
         chatModel = chat
         return chat
     }
 
-    /// Opens AI mode on the list of Claude desktop sessions, where typing narrows it and Tab starts a new chat. It only opens from the launcher, and only while the AI tool is on.
+    /// Opens AI mode on a new chat. It only opens from the launcher, and only while the AI tool is on.
     func enterAIMode() -> Bool {
         guard mode == .launcher, Tool.ai.isOn else { return false }
-        showDesktopSessions()
+        startChat()
         return true
     }
 
-    /// Starts a new chat in AI mode.
-    func startChat() {
+    private func startChat() {
         newChat()
-        desktopSessionList = nil
         wantsExpanded = false
         mode = .askClaude
         query = ""
         claudeSignIn.check()
-    }
-
-    private func showDesktopSessions() {
-        desktopSessionList = DesktopSessionList()
-        mode = .desktopSessions
-        query = ""
     }
 
     func setExpanded(_ expanded: Bool) {

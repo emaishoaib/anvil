@@ -77,9 +77,6 @@ struct SearchBarView: View {
         } else if case .uninstallReview = model.mode, let review = model.review {
             Divider()
             UninstallReviewList(review: review, query: model.query)
-        } else if model.mode == .desktopSessions, let list = model.desktopSessionList {
-            Divider()
-            DesktopSessionListView(list: list, query: model.query)
         } else if case .currencyPicker = model.mode, let picker = model.currencyPicker {
             Divider()
             CurrencyPickerView(picker: picker, query: model.query)

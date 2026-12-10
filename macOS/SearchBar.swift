@@ -176,10 +176,6 @@ final class SearchBar {
         }
         if keyCode == kVK_Tab, !modifiers.contains(.shift), model.removeSelectedCurrency() { return true }
         if Self.onlyOption(in: modifiers), keyCode == kVK_UpArrow || keyCode == kVK_DownArrow, model.moveSelectedCurrency(by: keyCode == kVK_UpArrow ? -1 : 1) { return true }
-        if model.mode == .desktopSessions, keyCode == kVK_Tab, !modifiers.contains(.shift) {
-            model.startChat()
-            return true
-        }
         switch keyCode {
         case kVK_Tab: return model.moveFocus(by: modifiers.contains(.shift) ? -1 : 1) || !modifiers.contains(.shift) && model.enterAIMode()
         case kVK_UpArrow: model.moveSelection(by: -1)

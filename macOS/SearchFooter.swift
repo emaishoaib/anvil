@@ -44,10 +44,6 @@ struct SearchFooter: View {
                     CommandIcon(command: .uninstallApp)
                     Text(message ?? LauncherCommand.uninstallApp.name)
                         .foregroundStyle(.secondary)
-                case .desktopSessions:
-                    CommandIcon(command: .enterAIMode)
-                    Text("AI Mode")
-                        .foregroundStyle(.secondary)
                 case .currencyPicker:
                     SymbolIcon(symbol: "dollarsign", colour: .green)
                     Text("Currencies")
@@ -189,7 +185,6 @@ struct SearchFooter: View {
     private var action: String? {
         if mode == .settings { return settingAction }
         if case .currencyPicker = mode { return currencyAction }
-        if mode == .desktopSessions { return "Continue Chat" }
         if mode == .askClaude {
             return switch chatState {
             case .signedOut: "Sign In"

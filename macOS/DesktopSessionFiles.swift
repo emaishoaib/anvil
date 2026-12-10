@@ -6,16 +6,6 @@ nonisolated enum DesktopSessionFiles {
     private static let sessions = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Claude/claude-code-sessions")
     private static let recordPrefix = "local_"
 
-    static func inSidebarOrder() -> [DesktopSession] {
-        DesktopSessions.inSidebarOrder(from: records())
-    }
-
-    static func lastUsed() -> DesktopSession? {
-        DesktopSessions.lastUsed(of: inSidebarOrder()) { sessionID in
-            ClaudeSessionFiles.transcript(of: sessionID).flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
-        }
-    }
-
     static func session(running sessionID: UUID) -> DesktopSession? {
         DesktopSessions.session(running: sessionID, in: records())
     }
