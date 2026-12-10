@@ -76,8 +76,6 @@ import Observation
             switch event {
             case .text(let text): transcript.addText(text)
             case .finished(let answer, let failed): finish(answer: answer, failed: failed)
-            case .toolStarted(let call): transcript.startTool(call)
-            case .toolFinished(let id, let failed): transcript.finishTool(id, failed: failed)
             case .started: resumes = true
             }
         }

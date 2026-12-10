@@ -1,4 +1,3 @@
-import ClaudeKit
 import Foundation
 
 /// The turns of a chat in order, changed as Claude Code reports on the newest one. Only the newest turn can still be answering, so every change lands on it. The chat's title is its first prompt's first line.
@@ -24,20 +23,6 @@ nonisolated struct ChatTranscript {
 
     mutating func addText(_ text: String) {
         updateLast { $0.answer += text }
-    }
-
-    mutating func startTool(_ call: ToolCall) {
-        updateLast { turn in
-            turn.tools.append(ChatTool(id: call.id, summary: call.summary))
-            if !turn.answer.isEmpty, !turn.answer.hasSuffix("\n") { turn.answer += "\n\n" }
-        }
-    }
-
-    mutating func finishTool(_ id: String, failed: Bool) {
-        updateLast { turn in
-            guard let index = turn.tools.firstIndex(where: { $0.id == id }) else { return }
-            turn.tools[index].state = failed ? .failed : .finished
-        }
     }
 
     mutating func finish(answer: String, failed: Bool) {

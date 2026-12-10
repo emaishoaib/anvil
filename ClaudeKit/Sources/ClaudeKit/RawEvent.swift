@@ -6,12 +6,11 @@ struct RawEvent: Decodable {
     let model: String?
     let cwd: String?
     let event: RawStreamEvent?
-    let message: RawMessage?
     let isError: Bool?
     let result: String?
 
     enum CodingKeys: String, CodingKey {
-        case type, subtype, model, cwd, event, message, result
+        case type, subtype, model, cwd, event, result
         case sessionID = "session_id"
         case isError = "is_error"
     }
@@ -27,35 +26,4 @@ struct RawStreamEvent: Decodable {
 struct RawDelta: Decodable {
     let type: String
     let text: String?
-}
-
-/// A whole message from Claude or back to it. Its content is a list of blocks, or plain text, which counts as no blocks.
-struct RawMessage: Decodable {
-    let content: [RawBlock]
-
-    enum CodingKeys: String, CodingKey {
-        case content
-    }
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        content = (try? container.decode([RawBlock].self, forKey: .content)) ?? []
-    }
-}
-
-/// One block of a message, such as a tool Claude starts using or the result that tool gave back.
-struct RawBlock: Decodable {
-    let type: String
-    let text: String?
-    let id: String?
-    let name: String?
-    let input: StringFields?
-    let toolUseID: String?
-    let isError: Bool?
-
-    enum CodingKeys: String, CodingKey {
-        case type, text, id, name, input
-        case toolUseID = "tool_use_id"
-        case isError = "is_error"
-    }
 }

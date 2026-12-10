@@ -27,30 +27,9 @@ struct ClaudeEventParserTests {
         #expect(lines.flatMap(ClaudeEventParser.events).isEmpty)
     }
 
-    @Test func aToolUseGivesTheToolAndItsTextInputs() {
-        let line = #"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"/Users/me/project/notes.md","limit":20}}]}}"#
-        #expect(ClaudeEventParser.events(in: line) == [.toolStarted(ToolCall(id: "toolu_1", name: "Read", input: ["file_path": "/Users/me/project/notes.md"]))])
-    }
-
-    @Test func severalToolUsesInOneMessageGiveOneEventEach() {
-        let line = #"{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Let me look."},{"type":"tool_use","id":"toolu_1","name":"Glob","input":{"pattern":"*.swift"}},{"type":"tool_use","id":"toolu_2","name":"Bash","input":{"command":"git log"}}]}}"#
-        #expect(ClaudeEventParser.events(in: line) == [
-            .toolStarted(ToolCall(id: "toolu_1", name: "Glob", input: ["pattern": "*.swift"])),
-            .toolStarted(ToolCall(id: "toolu_2", name: "Bash", input: ["command": "git log"])),
-        ])
-    }
-
     @Test func aWholeMessageOfTextGivesNothingBecauseItsTextAlreadyStreamedIn() {
         let line = #"{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The answer is 42."}]}}"#
         #expect(ClaudeEventParser.events(in: line).isEmpty)
-    }
-
-    @Test func aToolResultFinishesTheToolAndSaysWhetherItFailed() {
-        let line = #"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"42"},{"type":"tool_result","tool_use_id":"toolu_2","content":"denied","is_error":true}]}}"#
-        #expect(ClaudeEventParser.events(in: line) == [
-            .toolFinished(id: "toolu_1", failed: false),
-            .toolFinished(id: "toolu_2", failed: true),
-        ])
     }
 
     @Test func aUserMessageOfPlainTextGivesNothing() {

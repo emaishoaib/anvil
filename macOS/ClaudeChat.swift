@@ -44,7 +44,6 @@ struct ClaudeChat: View {
                     isFollowing = new.contentSize.height - new.visibleRect.maxY < Self.followDistance
                 }
                 .onChange(of: chat.turns.last?.answer) { follow(proxy) }
-                .onChange(of: chat.turns.last?.tools.count) { follow(proxy) }
                 .onChange(of: chat.turns.count) { scrollToEnd(proxy) }
                 .onChange(of: state) { scrollToEnd(proxy) }
                 .onChange(of: update) { scrollToEnd(proxy) }
@@ -75,9 +74,6 @@ private struct TurnView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             PromptBubble(prompt: turn.prompt, image: turn.image)
-            if !turn.tools.isEmpty {
-                ChatToolList(tools: turn.tools, isFinished: turn.isFinished)
-            }
             if turn.answer.isEmpty, !turn.isFinished {
                 AnvilLoader()
             } else if turn.failed {
