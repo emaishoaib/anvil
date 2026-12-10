@@ -27,14 +27,6 @@ import Observation
         isSaved = false
     }
 
-    init(resuming desktopSession: DesktopSession, setup: ChatSetup, signIn: ClaudeSignIn, update: ClaudeUpdate) {
-        self.setup = setup
-        self.signIn = signIn
-        self.update = update
-        session = ClaudeChatSession(resuming: desktopSession, update: update)
-        isSaved = true
-    }
-
     var isStarted: Bool { session != nil }
 
     var folder: URL { session?.folder ?? setup.folder }
@@ -43,9 +35,8 @@ import Observation
         prompt.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// The field's hint, left out while a loaded chat's earlier turns are still being read, so nothing reads as ready to type into before the chat shows.
     var placeholder: String {
-        session?.isLoadingHistory == true ? "" : SearchMode.askClaude.placeholder
+        SearchMode.askClaude.placeholder
     }
 
     var state: ChatState {
@@ -67,10 +58,6 @@ import Observation
         case .signingIn: .signingIn
         case .signedIn, .unknown: .notStarted
         }
-    }
-
-    func loadHistory(showingAfter wait: Duration = .zero) async {
-        await session?.loadHistory(showingAfter: wait)
     }
 
     func sendPrompt() {

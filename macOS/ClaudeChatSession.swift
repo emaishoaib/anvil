@@ -2,7 +2,7 @@ import ClaudeKit
 import Foundation
 import Observation
 
-/// A chat with Claude Code in one folder, which stays fixed for the whole chat. Claude Code starts with the first prompt sent here, in the permission mode picked at that moment, and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. A saved chat carried on later resumes that session, showing its earlier turns once they are read, and its mode can still change until the first new prompt. Approvals Claude asks for wait in line and are answered one at a time, oldest first. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
+/// A chat with Claude Code in one folder, which stays fixed for the whole chat. Claude Code starts with the first prompt sent here, in the permission mode picked at that moment, and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Approvals Claude asks for wait in line and are answered one at a time, oldest first. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
 @Observable final class ClaudeChatSession {
     private static let stoppedUnexpectedly = "Claude Code stopped before it finished answering."
     private static let notInstalled = "Anvil could not find Claude Code. Install it from claude.com/claude-code."
@@ -13,7 +13,6 @@ import Observation
     private(set) var mode: PermissionMode?
     private(set) var transcript = ChatTranscript()
     private(set) var approvals: [Approval] = []
-    private(set) var isLoadingHistory = false
     @ObservationIgnored private var process: ClaudeProcess?
     @ObservationIgnored private var isStopping = false
     @ObservationIgnored private var resumes: Bool
@@ -23,7 +22,7 @@ import Observation
 
     var turns: [ChatTurn] { transcript.turns }
     var isAnswering: Bool { transcript.isAnswering }
-    /// The name the chat was given, by renaming it or by Claude desktop for a loaded chat, or for a new chat its first prompt's first line, or its folder's name until a prompt is sent.
+    /// The name the chat was given by renaming it, or else its first prompt's first line, or its folder's name until a prompt is sent.
     var title: String { savedTitle ?? (transcript.title.isEmpty ? folder.lastPathComponent : transcript.title) }
 
     init(folder: URL, update: ClaudeUpdate) {
@@ -32,26 +31,6 @@ import Observation
         sessionID = UUID()
         resumes = false
         savedTitle = nil
-    }
-
-    init(resuming session: DesktopSession, update: ClaudeUpdate) {
-        folder = session.folder
-        self.update = update
-        sessionID = session.sessionID
-        resumes = true
-        isLoadingHistory = true
-        savedTitle = session.title
-    }
-
-    /// Reads the earlier turns of a resumed chat from its transcript, and the markdown of their answers, away from the main thread, since a long chat's file can be large. They show no sooner than the given wait after this starts, so laying out a long chat does not stall an animation still running, and only if no new prompt was sent in the meantime. A resumed chat counts as loading from the moment it is made until this finishes, however it finishes.
-    func loadHistory(showingAfter wait: Duration = .zero) async {
-        defer { isLoadingHistory = false }
-        let showsAt = ContinuousClock.now + wait
-        guard let file = ClaudeSessionFiles.transcript(of: sessionID) else { return }
-        let past = await Task.detached { ChatTranscript(past: (try? String(contentsOf: file, encoding: .utf8)).map(SessionHistory.turns) ?? []) }.value
-        try? await Task.sleep(until: showsAt)
-        guard mode == nil else { return }
-        transcript = past
     }
 
     func send(_ prompt: String, image: Data? = nil, mode chosenMode: PermissionMode) {
