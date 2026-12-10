@@ -1,21 +1,34 @@
 import SwiftUI
 
-/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot.
+/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot. An arrow runs from where it was started to where it was dragged, with its head at that end, sized to the arrow's thickness.
 enum Mark {
     case line(points: [CGPoint], width: CGFloat)
+    case arrow(from: CGPoint, to: CGPoint, width: CGFloat)
 
     private static let colour = Color.red
+    private static let arrowHeadLengthPerWidth: CGFloat = 4
+    private static let arrowHeadAngle = Angle.degrees(28)
 
     /// The mark carried on to a further point, as the pointer is dragged.
     func extended(to point: CGPoint) -> Mark {
         switch self {
         case .line(let points, let width): points.last == point ? self : .line(points: points + [point], width: width)
+        case .arrow(let start, _, let width): .arrow(from: start, to: point, width: width)
+        }
+    }
+
+    /// Whether the mark shows anything once finished, which an arrow only does once it has been dragged somewhere.
+    var isWorthKeeping: Bool {
+        switch self {
+        case .line: true
+        case .arrow(let start, let end, _): start != end
         }
     }
 
     func draw(in context: GraphicsContext) {
         switch self {
         case .line(let points, let width): Self.drawLine(through: points, width: width, in: context)
+        case .arrow(let start, let end, let width): Self.drawArrow(from: start, to: end, width: width, in: context)
         }
     }
 
@@ -27,6 +40,20 @@ enum Mark {
         }
         var path = Path()
         path.addLines(points)
+        context.stroke(path, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
+
+    private static func drawArrow(from start: CGPoint, to end: CGPoint, width: CGFloat, in context: GraphicsContext) {
+        let direction = atan2(end.y - start.y, end.x - start.x)
+        let headLength = width * arrowHeadLengthPerWidth
+        var path = Path()
+        path.move(to: start)
+        path.addLine(to: end)
+        for side in [-1.0, 1.0] {
+            let wing = direction + .pi + side * arrowHeadAngle.radians
+            path.move(to: end)
+            path.addLine(to: CGPoint(x: end.x + cos(wing) * headLength, y: end.y + sin(wing) * headLength))
+        }
         context.stroke(path, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 }
