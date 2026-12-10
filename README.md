@@ -28,7 +28,7 @@ Instead of a separate app for each small job, Anvil has one search bar to reach 
 
 **AI** -- a quick chat with Claude Code for asking a question and getting the answer right there in the bar, and you can keep asking follow-ups in the same chat. Claude only answers here so it never runs commands, edits files or reaches your MCP servers, and every chat starts in your home folder. Nothing is ever saved, so going back tells you the chat will be discarded and going back again throws it away.
 
-**Screenshots** -- the screenshot shortcut lets you drag over part of the screen from any app and saves the picture straight to the Desktop.
+**Screenshots** -- the screenshot shortcut lets you drag over part of the screen from any app and saves the picture straight to the Desktop, named with the 24-hour time first so screenshots sort in the order you took them and the same time with AM or PM after it for reading. A thumbnail then sits in the corner for a few seconds like macOS's own and you can swipe it away, or click it and the picture grows into an editor over a dimmed screen. The pencil there lets you mark it up with a pen, arrows, boxes, circles, text, a highlighter, blur and crop in a choice of colours, and saving writes it back over the same file.
 
 **Uninstaller** -- removes an app along with the files it leaves across the Mac. You untick anything you want to keep and the rest goes to the Trash, so a mistake can be undone.
 
