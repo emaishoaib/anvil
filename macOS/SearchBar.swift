@@ -55,7 +55,7 @@ final class SearchBar {
         Task {
             let png = await ScreenCapture.dragged()
             isTakingScreenshot = false
-            if let png, !DesktopScreenshot.save(png) { NSSound.beep() }
+            if let png, DesktopScreenshot.save(png) == nil { NSSound.beep() }
             if wasShowing { show(refreshingModel: false) }
         }
     }
