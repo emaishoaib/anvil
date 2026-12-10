@@ -8,7 +8,7 @@ final class SearchBar {
 
     private let panel = SearchPanel()
     private let model = SearchModel()
-    private lazy var content = NSHostingView(rootView: SearchBarView(model: model))
+    private lazy var content = Self.limitedToNaturalSize(NSHostingView(rootView: SearchBarView(model: model)))
     private var isPresentingModal = false
     private var hiddenAt: ContinuousClock.Instant?
     private var collapsedFrame: NSRect?
@@ -276,5 +276,11 @@ final class SearchBar {
     /// Brings the bar back as it was when it was hidden only a moment ago or holds a chat, and otherwise starts it fresh.
     private func refreshModel() {
         if remembersLastState || model.isHoldingChat { model.reopen() } else { model.reset() }
+    }
+
+    /// The bar's SwiftUI view, still reporting its natural size, which the bar is sized from, but no longer setting the panel's smallest and largest sizes. The bar sets its panel's frame itself, and doing both lays the panel out in a loop that AppKit stops by crashing.
+    private static func limitedToNaturalSize(_ view: NSHostingView<SearchBarView>) -> NSHostingView<SearchBarView> {
+        view.sizingOptions = [.intrinsicContentSize]
+        return view
     }
 }
