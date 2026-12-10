@@ -19,9 +19,6 @@ struct ChatWindowView: View {
                 }
             Divider()
             ChatSetupRow(setup: chat.setup, chat: chat.session, isSaved: chat.isSaved)
-            if let png = chat.attachedImage {
-                AttachedImageRow(png: png, remove: chat.removeAttachedImage)
-            }
             ChatPromptField(chat: chat)
         }
     }

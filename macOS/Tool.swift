@@ -48,7 +48,7 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .dockWidgets: "Show your next meeting in the space beside the Dock."
         case .uninstaller: "Remove apps along with the files they leave in your Library."
         case .ai: "Ask Claude Code about a folder from the search bar."
-        case .screenshots: "Drag over part of the screen to save it or send it to Claude."
+        case .screenshots: "Drag over part of the screen to save it."
         }
     }
 
