@@ -9,7 +9,6 @@ struct SearchFooter: View {
     let selected: SearchResult?
     let toggleAnvilActions: () -> Void
     var settingAction: String? = nil
-    var screenshotAction: String? = nil
     var currencyAction: String? = nil
     var canRemoveCurrency = false
     var canMoveCurrency = false
@@ -49,10 +48,6 @@ struct SearchFooter: View {
                 case .desktopSessions:
                     CommandIcon(command: .enterAIMode)
                     Text("AI Mode")
-                        .foregroundStyle(.secondary)
-                case .screenshot:
-                    SymbolIcon(symbol: "camera.viewfinder", colour: .blue)
-                    Text(Tool.screenshots.name)
                         .foregroundStyle(.secondary)
                 case .currencyPicker:
                     SymbolIcon(symbol: "dollarsign", colour: .green)
@@ -202,7 +197,6 @@ struct SearchFooter: View {
 
     private var action: String? {
         if mode == .settings { return settingAction }
-        if mode == .screenshot { return screenshotAction }
         if case .currencyPicker = mode { return currencyAction }
         if mode == .desktopSessions { return "Continue Chat" }
         if mode == .askClaude {

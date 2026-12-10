@@ -14,7 +14,6 @@ enum SearchMode: Equatable {
     case currencyPicker(fromSettings: Bool, query: String)
     case askClaude
     case desktopSessions
-    case screenshot
 
     var placeholder: String {
         switch self {
@@ -25,7 +24,6 @@ enum SearchMode: Equatable {
         case .settings: "Search settings…"
         case .askClaude: "Ask Claude…"
         case .desktopSessions: "Search chats, or press Tab for a new chat…"
-        case .screenshot: "Choose what to do with the screenshot…"
         case .currencyPicker: "Search currencies to add…"
         case .wordEntry, .quickLinkForm, .ruleForm, .keySwapForm, .phraseForm: ""
         }

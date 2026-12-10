@@ -83,9 +83,6 @@ struct SearchBarView: View {
         } else if model.mode == .desktopSessions, let list = model.desktopSessionList {
             Divider()
             DesktopSessionListView(list: list, query: model.query)
-        } else if model.mode == .screenshot, let page = model.screenshot {
-            Divider()
-            ScreenshotView(page: page, query: model.query)
         } else if case .currencyPicker = model.mode, let picker = model.currencyPicker {
             Divider()
             CurrencyPickerView(picker: picker, query: model.query)
@@ -123,8 +120,6 @@ struct SearchBarView: View {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, chatState: chat.state, cardChoice: chat.cardChoice, isChatSaved: chat.isSaved, chatName: ChatName(chat: chat), dividerEdge: .bottom)
         } else if model.mode == .settings {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, settingAction: model.settings.selectedActionTitle, message: model.settings.message)
-        } else if model.mode == .screenshot {
-            SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, screenshotAction: model.screenshot?.selectedAction(matching: model.query)?.title)
         } else if case .currencyPicker = model.mode, let picker = model.currencyPicker {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, currencyAction: picker.canAddSelected(matching: model.query) ? "Add Currency" : nil, canRemoveCurrency: picker.canRemoveSelected(matching: model.query), canMoveCurrency: picker.canMoveSelected(matching: model.query))
         } else {
