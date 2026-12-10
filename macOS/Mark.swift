@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot. An arrow runs from where it was started to where it was dragged, with its head at that end, sized to the arrow's thickness. A box or a circle fills the rectangle between where it was started and where it was dragged, whichever way it was dragged.
+/// Something drawn on a screenshot in the editor, measured in the picture's own points, so it lands in the same place however large the picture is shown and when it is saved. A line runs through the points it was drawn along, and a line of a single point is a round dot. An arrow runs from where it was started to where it was dragged, with its head at that end, sized to the arrow's thickness. A box or a circle fills the rectangle between where it was started and where it was dragged, whichever way it was dragged. Text is written in a bold system font with its top-left corner at a point.
 enum Mark {
     case line(points: [CGPoint], width: CGFloat)
     case arrow(from: CGPoint, to: CGPoint, width: CGFloat)
     case box(from: CGPoint, to: CGPoint, width: CGFloat)
     case circle(from: CGPoint, to: CGPoint, width: CGFloat)
+    case text(String, at: CGPoint, size: CGFloat)
 
-    private static let colour = Color.red
+    static let colour = Color.red
     private static let arrowHeadLengthPerWidth: CGFloat = 4
     private static let arrowHeadAngle = Angle.degrees(28)
 
@@ -18,6 +19,7 @@ enum Mark {
         case .arrow(let start, _, let width): .arrow(from: start, to: point, width: width)
         case .box(let start, _, let width): .box(from: start, to: point, width: width)
         case .circle(let start, _, let width): .circle(from: start, to: point, width: width)
+        case .text: self
         }
     }
 
@@ -26,6 +28,7 @@ enum Mark {
         switch self {
         case .line: true
         case .arrow(let start, let end, _), .box(let start, let end, _), .circle(let start, let end, _): start != end
+        case .text(let string, _, _): !string.trimmingCharacters(in: .whitespaces).isEmpty
         }
     }
 
@@ -35,7 +38,12 @@ enum Mark {
         case .arrow(let start, let end, let width): Self.drawArrow(from: start, to: end, width: width, in: context)
         case .box(let start, let end, let width): Self.drawOutline(Path(Self.rectangle(between: start, and: end)), width: width, in: context)
         case .circle(let start, let end, let width): Self.drawOutline(Path(ellipseIn: Self.rectangle(between: start, and: end)), width: width, in: context)
+        case .text(let string, let origin, let size): context.draw(Text(string).font(Self.textFont(size: size)).foregroundStyle(Self.colour), at: origin, anchor: .topLeading)
         }
+    }
+
+    static func textFont(size: CGFloat) -> Font {
+        .system(size: size, weight: .semibold)
     }
 
     private static func drawLine(through points: [CGPoint], width: CGFloat, in context: GraphicsContext) {

@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up and a click outside does nothing. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, though while it is being marked up Escape only stops marking up, or drops the text being typed, and a click outside does nothing. Saving writes the picture over its file and then closes the same way, beeping instead when it cannot be saved, and opening another screenshot replaces the one being edited straight away. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotEditor {
     static let shared = ScreenshotEditor()
 
@@ -17,12 +17,16 @@ final class ScreenshotEditor {
         let content = NSHostingView(rootView: EditorView(editing: editing, growth: growth, close: { [weak self] in self?.shrinkAndClose() }, save: { [weak self] in self?.saveAndClose(editing) }))
         content.sizingOptions = []
         panel.contentView = content
-        panel.onEscape = { [weak self] in
-            if editing.isMarkingUp { editing.stopMarkingUp() } else { self?.shrinkAndClose() }
-        }
+        panel.onEscape = { [weak self] in self?.answerEscape(in: editing) }
         self.panel = panel
         self.growth = growth
         panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func answerEscape(in editing: ScreenshotEditing) {
+        if editing.textBeingTyped != nil { return editing.dropTypedText() }
+        if editing.isMarkingUp { return editing.stopMarkingUp() }
+        shrinkAndClose()
     }
 
     private func saveAndClose(_ editing: ScreenshotEditing) {
