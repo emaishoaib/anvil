@@ -22,6 +22,9 @@ struct EditorView: View {
                     .frame(width: place.width, height: place.height)
                     .contentShape(.rect)
                     .onTapGesture {}
+                    .overlay {
+                        if editing.isMarkingUp { MarkingSurface(editing: editing) }
+                    }
                     .overlay(alignment: .topTrailing) {
                         EditorColumn(editing: editing, close: close, save: save)
                             .alignmentGuide(.trailing) { $0[.leading] - Self.columnGap }

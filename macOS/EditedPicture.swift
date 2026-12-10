@@ -1,13 +1,21 @@
 import AppKit
 import SwiftUI
 
-/// The screenshot as edited, drawn at whatever size it is given. The editor shows it in its window, and saving draws the same view at the picture's own size and resolution, so what is saved is what was shown.
+/// The screenshot as edited, with its marks drawn over it, at whatever size it is given. The editor shows it on screen, and saving draws the same view at the picture's own size and resolution, so what is saved is what was shown.
 struct EditedPicture: View {
     let editing: ScreenshotEditing
 
     var body: some View {
+        let marks = editing.shownMarks
+        let pictureSize = editing.picture.size
         Image(nsImage: editing.picture)
             .resizable()
+            .overlay {
+                Canvas { context, size in
+                    context.scaleBy(x: size.width / pictureSize.width, y: size.height / pictureSize.height)
+                    for mark in marks { mark.draw(in: context) }
+                }
+            }
     }
 
     /// The edited picture as PNG data, at the picture's own size in pixels and marked with the same size in points, or nothing when it cannot be drawn.
