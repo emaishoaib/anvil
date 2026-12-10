@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it to the right with the mouse, or swiping it there with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -9,26 +9,94 @@ final class ScreenshotThumbnail {
     private static let margin: CGFloat = 20
     private static let showingTime = Duration.seconds(5)
     private static let fadeSeconds = 0.25
+    private static let swipeAwayDistance: CGFloat = 40
+    private static let slideSeconds = 0.2
 
     private let panel = ThumbnailPanel()
     private var hiding: Task<Void, Never>?
+    private var restingOrigin: NSPoint?
+    private var swipedDistance: CGFloat = 0
+    private var mouseStartX: CGFloat?
+    private var trackpadDistance: CGFloat = 0
 
     func show(_ file: URL) {
         guard let picture = NSImage(contentsOf: file), picture.size.width > 0, picture.size.height > 0, let screen = Self.screenUnderPointer else { return }
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
         let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
         let visible = screen.visibleFrame
-        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture) { [weak self] in self?.edit(file) })
+        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag() }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
         content.sizingOptions = []
+        content.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
         panel.contentView = content
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
+        restingOrigin = nil
+        mouseStartX = nil
+        startWaiting()
+    }
+
+    private func startWaiting() {
         hiding?.cancel()
         hiding = Task {
             try? await Task.sleep(for: Self.showingTime)
             guard !Task.isCancelled else { return }
             await fadeAway()
+        }
+    }
+
+    private func followMouseDrag() {
+        let mouseX = NSEvent.mouseLocation.x
+        let startX = mouseStartX ?? mouseX
+        mouseStartX = startX
+        follow(swipedBy: mouseX - startX)
+    }
+
+    private func finishMouseDrag() {
+        mouseStartX = nil
+        finishSwipe()
+    }
+
+    /// Follows two fingers on a trackpad, counted towards the right whichever way scrolling is set to go.
+    private func followTrackpadSwipe(_ event: NSEvent) {
+        guard event.momentumPhase.isEmpty else { return }
+        switch event.phase {
+        case .began:
+            trackpadDistance = 0
+        case .changed:
+            trackpadDistance += event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
+            follow(swipedBy: trackpadDistance)
+        case .ended, .cancelled:
+            finishSwipe()
+        default:
+            break
+        }
+    }
+
+    private func follow(swipedBy distance: CGFloat) {
+        if restingOrigin == nil {
+            restingOrigin = panel.frame.origin
+            hiding?.cancel()
+            panel.alphaValue = 1
+        }
+        guard let restingOrigin else { return }
+        swipedDistance = max(0, distance)
+        panel.setFrameOrigin(NSPoint(x: restingOrigin.x + swipedDistance, y: restingOrigin.y))
+    }
+
+    private func finishSwipe() {
+        guard let origin = restingOrigin else { return }
+        restingOrigin = nil
+        let isSwipedAway = swipedDistance > Self.swipeAwayDistance
+        let destination = isSwipedAway ? NSPoint(x: (panel.screen?.frame.maxX ?? origin.x) + Self.margin, y: origin.y) : origin
+        hiding?.cancel()
+        hiding = Task {
+            await NSAnimationContext.runAnimationGroup { context in
+                context.duration = Self.slideSeconds
+                panel.animator().setFrameOrigin(destination)
+            }
+            guard !Task.isCancelled else { return }
+            if isSwipedAway { panel.orderOut(nil) } else { startWaiting() }
         }
     }
 
@@ -67,9 +135,15 @@ private final class ThumbnailPanel: NSPanel {
     }
 }
 
-/// Takes the click that opens the editor even while Anvil is not the active app, instead of spending it on bringing Anvil forward.
+/// Takes the click that opens the editor even while Anvil is not the active app, instead of spending it on bringing Anvil forward, and hands on two-finger swipes on a trackpad.
 private final class ThumbnailHostingView: NSHostingView<ThumbnailView> {
+    var onScroll: (NSEvent) -> Void = { _ in }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func scrollWheel(with event: NSEvent) {
+        onScroll(event)
+    }
 }
 
 private struct ThumbnailView: View {
@@ -77,6 +151,8 @@ private struct ThumbnailView: View {
 
     let picture: NSImage
     let edit: () -> Void
+    let followDrag: () -> Void
+    let finishDrag: () -> Void
 
     var body: some View {
         Image(nsImage: picture)
@@ -86,6 +162,7 @@ private struct ThumbnailView: View {
             .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius).strokeBorder(.white.opacity(0.6), lineWidth: 1))
             .contentShape(.rect)
             .onTapGesture(perform: edit)
+            .gesture(DragGesture(minimumDistance: 4).onChanged { _ in followDrag() }.onEnded { _ in finishDrag() })
             .help("Edit Screenshot")
     }
 }
