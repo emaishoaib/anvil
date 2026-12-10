@@ -33,8 +33,9 @@ final class ScreenshotThumbnail {
     private func edit(_ file: URL) {
         hiding?.cancel()
         let screen = panel.screen
+        let frame = panel.frame
         panel.orderOut(nil)
-        ScreenshotEditor.shared.open(file, on: screen)
+        ScreenshotEditor.shared.open(file, on: screen, from: frame)
     }
 
     private func fadeAway() async {

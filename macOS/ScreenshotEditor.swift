@@ -2,25 +2,41 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Where Anvil edits a screenshot, opened from its thumbnail: the picture shown large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture closes it, and opening another screenshot replaces the one being edited.
+/// Where Anvil edits a screenshot, opened from its thumbnail: the picture grown out of the thumbnail to show large over the whole of the given screen, dimmed behind it, with no window around it. It floats over every app and takes the keyboard without making Anvil the active app, the way the search bar does. Escape, the close button or a click outside the picture shrinks it back into where the thumbnail was and then closes it, and opening another screenshot replaces the one being edited straight away.
 final class ScreenshotEditor {
     static let shared = ScreenshotEditor()
 
     private var panel: EditorPanel?
+    private var growth: EditorGrowth?
 
-    func open(_ file: URL, on screen: NSScreen?) {
+    func open(_ file: URL, on screen: NSScreen?, from thumbnailFrame: NSRect) {
         guard let editing = ScreenshotEditing(file: file), let screen = screen ?? NSScreen.main else { return NSSound.beep() }
         close()
+        let growth = EditorGrowth(thumbnailFrame: Self.fromTopLeft(of: screen, thumbnailFrame))
         let panel = EditorPanel(covering: screen)
-        panel.contentView = NSHostingView(rootView: EditorView(editing: editing) { [weak self] in self?.close() })
-        panel.onEscape = { [weak self] in self?.close() }
+        panel.contentView = NSHostingView(rootView: EditorView(editing: editing, growth: growth) { [weak self] in self?.shrinkAndClose() })
+        panel.onEscape = { [weak self] in self?.shrinkAndClose() }
         self.panel = panel
+        self.growth = growth
         panel.makeKeyAndOrderFront(nil)
     }
 
-    func close() {
+    private func shrinkAndClose() {
+        guard let growth else { return }
+        growth.shrink { [weak self, weak growth] in
+            guard let self, let growth, self.growth === growth else { return }
+            close()
+        }
+    }
+
+    private func close() {
         panel?.orderOut(nil)
         panel = nil
+        growth = nil
+    }
+
+    private static func fromTopLeft(of screen: NSScreen, _ frame: NSRect) -> CGRect {
+        CGRect(x: frame.minX - screen.frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
     }
 }
 
