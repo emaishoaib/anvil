@@ -76,14 +76,6 @@ final class SearchBar {
         model.togglePin()
     }
 
-    /// Unpins and hides the bar and carries the chat in AI mode on in Claude desktop, beeping instead when the chat cannot move yet.
-    func moveChatToClaudeDesktop() {
-        guard let chat = model.chatModel, chat.canMoveToClaudeDesktop else { return NSSound.beep() }
-        if model.isPinned { model.togglePin() }
-        hide()
-        chat.moveToClaudeDesktop()
-    }
-
     func showRuleForm(_ draft: RuleDraft, in group: RuleGroup, isNew: Bool) {
         model.showRuleForm(draft, in: group, isNew: isNew)
     }
@@ -163,10 +155,6 @@ final class SearchBar {
         if Self.onlyCommand(in: modifiers), keyCode == kVK_ANSI_R, model.revealSelected() { return true }
         if model.mode == .askClaude, Self.onlyCommand(in: modifiers), keyCode == kVK_ANSI_E {
             toggleExpanded()
-            return true
-        }
-        if model.mode == .askClaude, Self.onlyCommand(in: modifiers), keyCode == kVK_ANSI_D {
-            moveChatToClaudeDesktop()
             return true
         }
         if let action = QuickLinkAction.forShortcut(Self.combo(keyCode, modifiers)) { return model.run(action) }

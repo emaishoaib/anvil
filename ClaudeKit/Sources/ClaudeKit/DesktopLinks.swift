@@ -1,13 +1,9 @@
 import Foundation
 
-/// The `claude://` links Claude desktop answers. Resuming a Claude Code session that Claude desktop did not start takes it into Claude desktop's Code sessions, under the same session id, and opens it there. Continuing opens a session Claude desktop already has, named by Claude desktop's own id for it.
+/// The `claude://` link Claude desktop answers to resume a Claude Code session it did not start, which takes it into Claude desktop's Code sessions, under the same session id, and opens it there.
 public enum DesktopLinks {
     public static func resume(_ sessionID: UUID) -> URL {
         link(host: "resume", path: "", session: sessionID.uuidString.lowercased())
-    }
-
-    public static func open(desktopID: String) -> URL {
-        link(host: "code", path: "/continue", session: desktopID)
     }
 
     private static func link(host: String, path: String, session: String) -> URL {

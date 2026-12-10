@@ -1,11 +1,9 @@
 import AppKit
 import ClaudeKit
 
-/// Hands chats over to Claude desktop through the links it answers. Saving keeps the chat where it is, while opening brings Claude desktop forward on the session.
+/// Saves chats into Claude desktop through the link it answers.
 enum ClaudeDesktop {
     private static let bundleID = "com.anthropic.claudefordesktop"
-    private static let transcriptCheckInterval = Duration.milliseconds(200)
-    private static let transcriptWaitChecks = 50
     private static let comingForwardCheckInterval = Duration.milliseconds(100)
     private static let comingForwardWaitChecks = 50
 
@@ -29,23 +27,6 @@ enum ClaudeDesktop {
 
     private static var runningApp: NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
-    }
-
-    /// Opens a chat's session in Claude desktop. A session Claude desktop already has is opened by its own id. Any other is saved into Claude desktop, which also opens it, once Claude Code has written its transcript, which a chat whose first prompt was only just sent may not have done yet.
-    static func open(_ sessionID: UUID) async {
-        if let session = DesktopSessionFiles.session(running: sessionID) {
-            return open(DesktopLinks.open(desktopID: session.desktopID), bringingForward: true)
-        }
-        guard await transcriptAppears(for: sessionID) else { return NSSound.beep() }
-        open(DesktopLinks.resume(sessionID), bringingForward: true)
-    }
-
-    private static func transcriptAppears(for sessionID: UUID) async -> Bool {
-        for _ in 0..<transcriptWaitChecks {
-            if ClaudeSessionFiles.transcript(of: sessionID) != nil { return true }
-            try? await Task.sleep(for: transcriptCheckInterval)
-        }
-        return false
     }
 
     private static func open(_ link: URL, bringingForward: Bool) {
