@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A mouse drag that starts any other way picks up the screenshot's file to drop into another app, the way dragging it out of Finder does, and the card hides until the file is let go, then comes back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A mouse drag that starts any other way picks up the screenshot's file to drop into another app, the way dragging it out of Finder does, and the card hides while it is carried and stays gone once the file is dropped, while letting go where it cannot land brings the card back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -34,7 +34,7 @@ final class ScreenshotThumbnail {
         let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0, carrying: file) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
         content.sizingOptions = []
         content.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
-        fileDragSource.onEnded = { [weak self] in self?.finishDragOut() }
+        fileDragSource.onEnded = { [weak self] in self?.finishDragOut(isDropped: $0) }
         panel.contentView = content
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
@@ -84,8 +84,9 @@ final class ScreenshotThumbnail {
         content.beginDraggingSession(with: [item], event: event, source: fileDragSource)
     }
 
-    private func finishDragOut() {
+    private func finishDragOut(isDropped: Bool) {
         mouseDrag = nil
+        guard !isDropped else { return panel.orderOut(nil) }
         panel.alphaValue = 1
         startWaiting()
     }
@@ -179,16 +180,16 @@ private final class ThumbnailHostingView: NSHostingView<ThumbnailView> {
     }
 }
 
-/// Lets the screenshot's file be dropped only in other apps, offering it the way Finder does, and says when the drag is over. It is its own object because the hosting view already answers for SwiftUI's own drags.
+/// Lets the screenshot's file be dropped only in other apps, offering it the way Finder does, and says when the drag is over and whether the file was dropped. It is its own object because the hosting view already answers for SwiftUI's own drags.
 private final class FileDragSource: NSObject, NSDraggingSource {
-    var onEnded: () -> Void = {}
+    var onEnded: (_ isDropped: Bool) -> Void = { _ in }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         context == .outsideApplication ? [.copy, .move, .generic] : []
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-        onEnded()
+        onEnded(!operation.isEmpty)
     }
 }
 
