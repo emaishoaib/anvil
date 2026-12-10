@@ -46,7 +46,7 @@ final class SearchBar {
         return ContinuousClock.now - hiddenAt < SearchMemory.current.duration
     }
 
-    /// Takes the bar off the screen so it stays out of the picture, lets you drag over part of the screen, and saves the screenshot to the Desktop, beeping when it cannot be saved. The bar comes back as it was afterwards, whether the screenshot was taken or cancelled, and pressing the shortcut again while a screenshot is being taken does nothing.
+    /// Takes the bar off the screen so it stays out of the picture, lets you drag over part of the screen, and saves the screenshot to the Desktop, showing its thumbnail in the corner, or beeping when it cannot be saved. The bar comes back as it was afterwards, whether the screenshot was taken or cancelled, and pressing the shortcut again while a screenshot is being taken does nothing.
     func takeScreenshot() {
         guard !isTakingScreenshot else { return }
         isTakingScreenshot = true
@@ -55,7 +55,9 @@ final class SearchBar {
         Task {
             let png = await ScreenCapture.dragged()
             isTakingScreenshot = false
-            if let png, DesktopScreenshot.save(png) == nil { NSSound.beep() }
+            if let png {
+                if let file = DesktopScreenshot.save(png) { ScreenshotThumbnail.shared.show(file) } else { NSSound.beep() }
+            }
             if wasShowing { show(refreshingModel: false) }
         }
     }
