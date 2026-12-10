@@ -1,6 +1,6 @@
 import Foundation
 
-/// The tools in the editor's column for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked, and Crop drags out the part of the picture to keep. Each draws its lines as thick as they should look on screen, which is much thicker for the highlighter. Blur uses its thickness as how far it blurs.
+/// The tools on the editor's controls for marking up a screenshot, each but Text starting a mark of its own kind where the pointer goes down. Text instead opens a place to type where the picture is clicked, and Crop drags out the part of the picture to keep. Each draws its lines as thick as they should look on screen, which is much thicker for the highlighter. Blur uses its thickness as how far it blurs.
 enum EditorTool: CaseIterable {
     case pen
     case arrow

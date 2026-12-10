@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The editor over the whole screen: the screen dimmed, with the picture as edited in the middle as large as fits leaving a margin all round, never larger than its own size, and a column of round buttons just past its top-right corner. The picture grows out of its thumbnail as the editor opens, with the dimming and the buttons fading in, and shrinks back into it as the editor closes. A click on the dimmed screen closes the editor, unless the picture is being marked up, and a click on the picture never does.
+/// The editor over the whole screen: the screen dimmed, with the picture as edited in the middle as large as fits leaving a margin all round, never larger than its own size, and the controls on a card just past its top-right corner. The picture grows out of its thumbnail as the editor opens, with the dimming and the controls fading in, and shrinks back into it as the editor closes. A click on the dimmed screen closes the editor, unless the picture is being marked up, and a click on the picture never does.
 struct EditorView: View {
     private static let margin: CGFloat = 48
-    private static let columnGap: CGFloat = 10
+    private static let controlsGap: CGFloat = 10
     private static let dimming = 0.55
 
     let editing: ScreenshotEditing
@@ -29,8 +29,8 @@ struct EditorView: View {
                         if editing.isMarkingUp { MarkingSurface(editing: editing) }
                     }
                     .overlay(alignment: .topTrailing) {
-                        EditorColumn(editing: editing, close: close, save: save)
-                            .alignmentGuide(.trailing) { $0[.leading] - Self.columnGap }
+                        EditorControls(editing: editing, close: close, save: save)
+                            .alignmentGuide(.trailing) { $0[.leading] - Self.controlsGap }
                             .opacity(growth.isGrown ? 1 : 0)
                     }
                     .offset(x: place.minX, y: place.minY)

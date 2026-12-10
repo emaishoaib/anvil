@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The colours lines, arrows, boxes, circles and text can be drawn in, chosen in the editor's column. Highlights stay yellow and blurs have no colour of their own.
+/// The colours lines, arrows, boxes, circles and text can be drawn in, chosen on the editor's controls. Highlights stay yellow and blurs have no colour of their own.
 enum MarkColour: CaseIterable {
     case red
     case yellow

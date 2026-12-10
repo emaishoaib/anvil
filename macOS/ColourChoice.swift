@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// The colour button in the editor's column, a dot of the chosen colour on a dark circle like the other buttons. Clicking it opens a row of every colour to its right, away from the picture, with the chosen one ringed, and picking one chooses it and closes the row.
+/// The colour button on the editor's controls, a dot of the chosen colour, on the left of the controls' last row. Clicking it opens a row of every colour to the right of the controls, past undo and away from the picture, with the chosen one ringed, and picking one chooses it and closes the row.
 struct ColourChoice: View {
-    private static let diameter: CGFloat = 32
-    private static let darkness = 0.75
     private static let rowGap: CGFloat = 8
+    private static let rowOffset = 2 * RoundButton.diameter + EditorControls.spacing + EditorControls.padding + rowGap
 
     @Bindable var editing: ScreenshotEditing
     @State private var isOpen = false
@@ -12,8 +11,7 @@ struct ColourChoice: View {
     var body: some View {
         Button { isOpen.toggle() } label: {
             ColourDot(colour: editing.colour)
-                .frame(width: Self.diameter, height: Self.diameter)
-                .background(.black.opacity(Self.darkness), in: .circle)
+                .frame(width: RoundButton.diameter, height: RoundButton.diameter)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -26,7 +24,7 @@ struct ColourChoice: View {
                     isOpen = false
                 }
                 .fixedSize()
-                .offset(x: Self.diameter + Self.rowGap)
+                .offset(x: Self.rowOffset)
             }
         }
     }
