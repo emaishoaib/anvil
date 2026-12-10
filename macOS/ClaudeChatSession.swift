@@ -2,7 +2,7 @@ import ClaudeKit
 import Foundation
 import Observation
 
-/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation, saved under this chat's session id. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated. A chat whose Claude Code never got as far as starting its session starts it afresh with the next prompt, rather than resuming a session that does not exist.
+/// A chat with Claude Code, which always works in the home folder. Claude Code starts with the first prompt sent here and keeps running between prompts, so each follow-up continues the same conversation. If Claude Code exits, the next prompt starts it afresh under a new session id, so Claude no longer remembers the earlier turns even though they still show. Stopping an answer asks Claude Code to stop, and if it has not finished a few seconds later, the answer counts as stopped anyway. If Claude Code exits before it finishes an answer, the answer says so, followed by the last errors it printed, and when those show Claude Code is too old, the chat asks for it to be updated.
 @Observable final class ClaudeChatSession {
     private static let stoppedUnexpectedly = "Claude Code stopped before it finished answering."
     private static let notInstalled = "Anvil could not find Claude Code. Install it from claude.com/claude-code."
@@ -10,11 +10,10 @@ import Observation
 
     static let folder = FileManager.default.homeDirectoryForCurrentUser
 
-    let sessionID: UUID
+    @ObservationIgnored private var sessionIDs: [UUID] = []
     private(set) var transcript = ChatTranscript()
     @ObservationIgnored private var process: ClaudeProcess?
     @ObservationIgnored private var isStopping = false
-    @ObservationIgnored private var resumes: Bool
     @ObservationIgnored private let update: ClaudeUpdate
 
     var turns: [ChatTurn] { transcript.turns }
@@ -24,8 +23,6 @@ import Observation
 
     init(update: ClaudeUpdate) {
         self.update = update
-        sessionID = UUID()
-        resumes = false
     }
 
     func send(_ prompt: String, image: Data? = nil) {
@@ -56,14 +53,15 @@ import Observation
         let process = process
         self.process = nil
         await process?.end()
-        ClaudeSessionFiles.trash(sessionID)
+        sessionIDs.forEach(ClaudeSessionFiles.trash)
     }
 
     private func start(_ command: URL) -> ClaudeProcess? {
-        let arguments = resumes ? ClaudeArguments.resume(sessionID: sessionID) : ClaudeArguments.chat(sessionID: sessionID)
+        let sessionID = UUID()
+        sessionIDs.append(sessionID)
         process = ClaudeProcess(
             command: command,
-            arguments: arguments,
+            arguments: ClaudeArguments.chat(sessionID: sessionID),
             folder: Self.folder,
             onEvents: { [weak self] in self?.apply($0) },
             onExit: { [weak self] in self?.stopped(printing: $0) }
@@ -76,7 +74,6 @@ import Observation
             switch event {
             case .text(let text): transcript.addText(text)
             case .finished(let answer, let failed): finish(answer: answer, failed: failed)
-            case .started: resumes = true
             }
         }
     }

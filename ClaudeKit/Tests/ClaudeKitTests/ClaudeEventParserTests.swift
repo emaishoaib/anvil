@@ -2,9 +2,9 @@ import Testing
 @testable import ClaudeKit
 
 struct ClaudeEventParserTests {
-    @Test func theFirstLineGivesTheSessionIDModelAndFolder() {
-        let line = #"{"type":"system","subtype":"init","cwd":"/Users/me/project","session_id":"97b846cf","tools":["Read","Bash"],"model":"claude-haiku-4-5","permissionMode":"default","apiKeySource":"none"}"#
-        #expect(ClaudeEventParser.events(in: line) == [.started(sessionID: "97b846cf", model: "claude-haiku-4-5", folder: "/Users/me/project")])
+    @Test func theFirstLineGivesNothing() {
+        let line = #"{"type":"system","subtype":"init","cwd":"/Users/me/project","session_id":"97b846cf","tools":[],"model":"claude-haiku-4-5","permissionMode":"default","apiKeySource":"none"}"#
+        #expect(ClaudeEventParser.events(in: line).isEmpty)
     }
 
     @Test func aStatusLineGivesNothing() {

@@ -1,17 +1,12 @@
 /// A line of Claude Code's stream JSON output as it is written, keeping only the fields Anvil reads.
 struct RawEvent: Decodable {
     let type: String
-    let subtype: String?
-    let sessionID: String?
-    let model: String?
-    let cwd: String?
     let event: RawStreamEvent?
     let isError: Bool?
     let result: String?
 
     enum CodingKeys: String, CodingKey {
-        case type, subtype, model, cwd, event, result
-        case sessionID = "session_id"
+        case type, event, result
         case isError = "is_error"
     }
 }
