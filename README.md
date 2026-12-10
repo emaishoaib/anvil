@@ -26,9 +26,9 @@ Instead of a separate app for each small job, Anvil has one search bar to reach 
 
 **Keep Awake** -- keeps the Mac from sleeping for a while, even with the lid closed if you want.
 
-**AI** -- opens on your Claude desktop Code sessions in the order Claude desktop lists them, pinned ones first and then the newest. Typing searches them and Return carries one on in the bar, or Tab starts a new chat with Claude Code about a folder you pick. Claude asks you before it runs a command or makes a change. A new chat can be saved into Claude desktop, and one left unsaved goes to the Trash when you leave it. A chat in the bar or in its own window can also move over to Claude desktop, which opens it there straight away and lets it go here once Claude has finished answering. From any app, the listening shortcut, Option Shift Space by default, listens until it is pressed again and sends what you said to a new session. Starting with "last session" sends it to the last session you used instead, and starting with "new session" says so outright. Where unnamed speech goes, both phrases, and where the chat shows once sent can all be changed in the AI settings. It can show in the bar, in the bar pinned, or in Claude desktop. Speech is turned into text on the Mac.
+**AI** -- a quick chat with Claude Code for asking a question and getting the answer right there in the bar, and you can keep asking follow-ups in the same chat. Claude only answers here so it never runs commands, edits files or reaches your MCP servers, and every chat starts in your home folder. Nothing is ever saved, so going back tells you the chat will be discarded and going back again throws it away.
 
-**Screenshots** -- the screenshot shortcut lets you drag over part of the screen from any app, then the bar opens on the picture so you can save it to the Desktop or send it to Claude Code. Sending it lists your chats the way Claude desktop lists them, and picking one opens it in AI mode with the screenshot attached so you can add a caption before it goes, or you can start a new chat with it instead.
+**Screenshots** -- the screenshot shortcut lets you drag over part of the screen from any app and saves the picture straight to the Desktop.
 
 **Uninstaller** -- removes an app along with the files it leaves across the Mac. You untick anything you want to keep and the rest goes to the Trash, so a mistake can be undone.
 
@@ -42,20 +42,17 @@ Instead of a separate app for each small job, Anvil has one search bar to reach 
 - **Full Disk Access** -- for the Uninstaller to find every leftover
 - **Screen Recording** -- to show window thumbnails in the Switcher and to take screenshots
 - **Bluetooth** -- to read AirPods batteries
-- **Microphone** -- to hear what you say to Claude, only between two presses of the listening shortcut
-- **Speech recognition** -- macOS may ask for it alongside the microphone, even though speech is turned into text on the Mac
 - **Administrator password** -- when uninstalling an app from the Mac App Store or keeping the Mac awake with the lid closed
 
-**Where settings are kept** -- your settings can live in a folder you choose such as one that syncs between Macs, all in one `settings.json` with a section each for rules, key swaps, the mouse, screenshots, the general settings and tool switches, AI and windows. A folder that still has the older separate files gets them brought into `settings.json` and moved to the Trash the first time Anvil reads it. Quick links stay on the Mac and move between Macs by exporting and importing them, and so does what Anvil remembers as you use it such as recent windows and how often you open each app.
+**Where settings are kept** -- your settings can live in a folder you choose such as one that syncs between Macs, all in one `settings.json` with a section each for rules, key swaps, the mouse, screenshots, the general settings and tool switches, and windows. A folder that still has the older separate files gets them brought into `settings.json` and moved to the Trash the first time Anvil reads it. Quick links stay on the Mac and move between Macs by exporting and importing them, and so does what Anvil remembers as you use it such as recent windows and how often you open each app.
 
 **What reaches the internet** -- only a few places and only for these things:
 
 - **Currency rates** -- downloaded from a free public exchange rate service at most twice a day then kept on the Mac
 - **Quick link icons** -- each quick link's icon is fetched from its own website then kept on the Mac
 - **Updates** -- Anvil checks its own website for new versions
-- **Speech model** -- Apple's speech recognition downloads its model for your language once, the first time you listen, and your voice is never sent
 
-**Where AI chats run** -- a chat runs through Claude Code on the Mac and your Claude account, so what you type goes to Anthropic the same way it would from a terminal. Each chat is a Claude Code session kept where Claude Code keeps all its sessions. What you say by voice becomes text on the Mac, and only that text is sent. Anvil lists Claude desktop's sessions by reading the records Claude desktop keeps for them, and saves or opens a session there through links Claude desktop answers. Neither is documented, so a Claude desktop update could stop them working.
+**Where AI chats run** -- a chat runs through Claude Code on the Mac and your Claude account, so what you type goes to Anthropic the same way it would from a terminal. Claude Code is told not to keep the session, so once a chat is discarded nothing of it is left on the Mac.
 
 **AirPods batteries** -- macOS doesn't publish each earbud's battery so Anvil reads properties Apple doesn't document and a macOS update could stop them showing.
 
@@ -65,7 +62,6 @@ Instead of a separate app for each small job, Anvil has one search bar to reach 
 - **Xcode 27** -- to build it
 - **Sparkle** -- installs updates and is the only third-party dependency
 - **[Claude Code](https://claude.com/claude-code)** -- for the AI tool
-- **[Claude desktop](https://claude.com/download)** -- for the list of sessions, saving a chat and opening one there
 
 ## Building
 
