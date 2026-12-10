@@ -6,10 +6,6 @@ nonisolated enum DesktopSessionFiles {
     private static let sessions = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Claude/claude-code-sessions")
     private static let recordPrefix = "local_"
 
-    static func session(running sessionID: UUID) -> DesktopSession? {
-        DesktopSessions.session(running: sessionID, in: records())
-    }
-
     /// Gives the session Claude desktop runs on the given Claude Code session a new title in its record. Nothing changes when Claude desktop does not have the session.
     static func rename(_ sessionID: UUID, to title: String) {
         for file in recordFiles() {

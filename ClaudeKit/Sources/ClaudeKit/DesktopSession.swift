@@ -50,11 +50,6 @@ public enum DesktopSessions {
             }
     }
 
-    /// The session Claude desktop runs on the given Claude Code session, archived or not, if it has one.
-    public static func session(running sessionID: UUID, in records: [Data]) -> DesktopSession? {
-        decoded(records).first { $0.sessionID == sessionID }
-    }
-
     /// The session used last, going by when its Claude Code transcript last changed, so a turn sent from outside Claude desktop counts too. A session whose transcript cannot be found is never the last one.
     public static func lastUsed(of sessions: [DesktopSession], changedAt: (UUID) -> Date?) -> DesktopSession? {
         sessions

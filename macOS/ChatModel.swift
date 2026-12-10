@@ -2,7 +2,7 @@ import AppKit
 import ClaudeKit
 import Observation
 
-/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, whether it is saved into Claude desktop, the question asked before leaving, the name being typed while renaming, and the skills offered after a slash. Leaving saves the chat into Claude desktop or moves its files to the Trash, and then tells whoever holds the chat.
+/// One chat in AI mode, from before its first prompt is sent until it is left: the prompt being typed, the session once there is one, the question asked before leaving, the name being typed while renaming, and the skills offered after a slash. Leaving moves the chat's files to the Trash, and then tells whoever holds the chat.
 @Observable final class ChatModel {
     let setup: ChatSetup
     let signIn: ClaudeSignIn
@@ -12,7 +12,6 @@ import Observation
     private(set) var question: ChatQuestion? {
         didSet { highlightedChoice = nil }
     }
-    private(set) var isSaved: Bool
     var nameDraft: String?
     var prompt = "" {
         didSet { slashCommands.update(for: prompt, in: folder) }
@@ -24,7 +23,6 @@ import Observation
         self.setup = setup
         self.signIn = signIn
         self.update = update
-        isSaved = false
     }
 
     var isStarted: Bool { session != nil }
@@ -98,28 +96,14 @@ import Observation
         session?.stop()
     }
 
-    /// Leaves straight away when the chat is saved or nothing was sent yet, and otherwise asks first.
+    /// Leaves straight away when nothing was sent yet, and otherwise asks first.
     func leave() {
         guard isStarted else { return finishLeaving() }
-        guard !isSaved else { return save() }
         question = .leave
     }
 
     func keepChatting() {
         question = nil
-    }
-
-    /// Saves the chat into Claude desktop, so leaving it no longer asks. Before the first prompt there is nothing for Claude desktop to take yet, so it is saved when the chat is left.
-    func startSaving() {
-        isSaved = true
-        if let session { ClaudeDesktop.save(session.sessionID) }
-    }
-
-    func save() {
-        guard let session else { return }
-        ClaudeDesktop.save(session.sessionID)
-        session.end()
-        finishLeaving()
     }
 
     func discard() {
@@ -197,7 +181,6 @@ import Observation
         highlightedChoice = nil
         switch choice {
         case .keepChatting: keepChatting()
-        case .saveAndLeave: save()
         case .leave: discard()
         case .deny: session?.answerApproval(allowed: false)
         case .allow: session?.answerApproval(allowed: true)

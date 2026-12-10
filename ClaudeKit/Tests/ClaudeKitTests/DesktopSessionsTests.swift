@@ -52,18 +52,6 @@ struct DesktopSessionsTests {
         #expect(DesktopSessions.inSidebarOrder(from: [unreadable, Self.record(title: "Readable")]).map(\.title) == ["Readable"])
     }
 
-    @Test func aSessionClaudeDesktopHasIsFound() {
-        #expect(DesktopSessions.session(running: UUID(uuidString: "564a392c-6b37-4786-9d80-0a5bde99a545")!, in: [Self.record()])?.desktopID == "local_a02fd0ad")
-    }
-
-    @Test func anArchivedSessionIsStillFound() {
-        #expect(DesktopSessions.session(running: UUID(uuidString: "564a392c-6b37-4786-9d80-0a5bde99a545")!, in: [Self.record(isArchived: true)]) != nil)
-    }
-
-    @Test func aSessionClaudeDesktopDoesNotHaveIsNotFound() {
-        #expect(DesktopSessions.session(running: UUID(), in: [Self.record()]) == nil)
-    }
-
     @Test func theLastSessionIsTheOneWhoseTranscriptChangedLast() {
         let older = DesktopSessions.inSidebarOrder(from: [Self.record(desktopID: "local_older", sessionID: "11111111-1111-1111-1111-111111111111", lastActivityAt: 2_000)])
         let newer = DesktopSessions.inSidebarOrder(from: [Self.record(desktopID: "local_newer", sessionID: "22222222-2222-2222-2222-222222222222", lastActivityAt: 1_000)])

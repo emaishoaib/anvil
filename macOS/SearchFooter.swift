@@ -16,7 +16,6 @@ struct SearchFooter: View {
     var performAction: (() -> Void)? = nil
     var chatState = ChatState.notStarted
     var cardChoice: CardChoice? = nil
-    var isChatSaved = false
     var chatName: ChatName? = nil
     var dividerEdge = VerticalEdge.top
 
@@ -88,22 +87,11 @@ struct SearchFooter: View {
                     Text("Stop")
                         .foregroundStyle(.secondary)
                     KeyCaps(combo: KeyCombo(keyCode: kVK_Escape, modifiers: []))
-                    if !isChatSaved { FooterDivider() }
-                }
-                if mode == .askClaude, !isChatSaved, chatState == .started || chatState == .answering {
-                    Text("Save")
-                        .foregroundStyle(.secondary)
-                    KeyCaps(combo: KeyCombo(keyCode: kVK_ANSI_S, modifiers: .command))
-                    if chatState == .started { FooterDivider() }
                 }
                 if mode == .askClaude, chatState == .askingToLeave {
                     Text("Keep Chatting")
                         .foregroundStyle(.secondary)
                     KeyCaps(combo: KeyCombo(keyCode: kVK_Escape, modifiers: []))
-                    FooterDivider()
-                    Text("Save and Leave")
-                        .foregroundStyle(.secondary)
-                    KeyCaps(combo: KeyCombo(keyCode: kVK_ANSI_S, modifiers: .command))
                     FooterDivider()
                 }
                 if mode == .askClaude, chatState == .signingIn {

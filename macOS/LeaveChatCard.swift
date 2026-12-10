@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The question shown at the end of an unsaved chat when leaving it, since leaving moves the chat's files to the Trash. Return presses the highlighted button, which starts on Leave and moves with left and right, Command S saves the chat and then leaves, Escape goes back to chatting, and the buttons can be clicked too.
+/// The question shown at the end of an unsaved chat when leaving it, since leaving moves the chat's files to the Trash. Return presses the highlighted button, which starts on Leave and moves with left and right, Escape goes back to chatting, and the buttons can be clicked too.
 struct LeaveChatCard: View {
     private static let cornerRadius: CGFloat = 10
 

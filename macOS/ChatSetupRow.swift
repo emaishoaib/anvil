@@ -1,13 +1,12 @@
 import ClaudeKit
 import SwiftUI
 
-/// The strip under the prompt in AI mode that shows the folder the chat works in, its permission mode, and whether the chat is saved into Claude desktop. Clicking the folder picks another one, and clicking the mode moves on to the next, the same as the footer's shortcuts. A chat keeps one folder, so the folder is locked once there is a chat, including one carried on from Claude desktop. The mode is locked once Claude Code has started for the chat.
+/// The strip under the prompt in AI mode that shows the folder the chat works in, and its permission mode. Clicking the folder picks another one, and clicking the mode moves on to the next, the same as the footer's shortcuts. A chat keeps one folder, so the folder is locked once there is a chat. The mode is locked once Claude Code has started for the chat.
 struct ChatSetupRow: View {
     private static let height: CGFloat = 32
 
     let setup: ChatSetup
     let chat: ClaudeChatSession?
-    let isSaved: Bool
 
     var body: some View {
         HStack(spacing: 16) {
@@ -19,11 +18,6 @@ struct ChatSetupRow: View {
             .help("Choose the folder Claude Code works in")
             .disabled(chat != nil)
             Spacer()
-            if isSaved {
-                Label(savedTitle, systemImage: "checkmark.circle")
-                    .foregroundStyle(Color.accentColor)
-                    .help("This chat is in Claude desktop's Code sessions")
-            }
             Button(action: setup.useNextMode) {
                 Label(mode.title, systemImage: "checkmark.shield")
             }
@@ -39,10 +33,6 @@ struct ChatSetupRow: View {
 
     private var displayPath: String {
         ((chat?.folder ?? setup.folder).path as NSString).abbreviatingWithTildeInPath
-    }
-
-    private var savedTitle: String {
-        chat == nil ? "Saves to Claude desktop" : "Saved to Claude desktop"
     }
 
     private var mode: PermissionMode {

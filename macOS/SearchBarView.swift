@@ -89,7 +89,7 @@ struct SearchBarView: View {
                     }
                 }
             Divider()
-            ChatSetupRow(setup: chat.setup, chat: chat.session, isSaved: chat.isSaved)
+            ChatSetupRow(setup: chat.setup, chat: chat.session)
         } else if model.mode == .settings {
             Divider()
             Group {
@@ -111,7 +111,7 @@ struct SearchBarView: View {
         if case .uninstallReview = model.mode, let review = model.review {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, message: review.summary, performAction: { _ = model.moveTickedToTrash() })
         } else if model.mode == .askClaude, let chat = model.chatModel {
-            SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, chatState: chat.state, cardChoice: chat.cardChoice, isChatSaved: chat.isSaved, chatName: ChatName(chat: chat), dividerEdge: .bottom)
+            SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, chatState: chat.state, cardChoice: chat.cardChoice, chatName: ChatName(chat: chat), dividerEdge: .bottom)
         } else if model.mode == .settings {
             SearchFooter(mode: model.mode, selected: nil, toggleAnvilActions: model.toggleAnvilActions, settingAction: model.settings.selectedActionTitle, message: model.settings.message)
         } else if case .currencyPicker = model.mode, let picker = model.currencyPicker {

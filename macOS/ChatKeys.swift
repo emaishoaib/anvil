@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The keys a chat answers wherever it is shown. While the chat is being renamed, Return keeps the name and Escape drops it. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question, and Command S saves the chat, or saves and leaves from that question. Before the first prompt, Command O picks the folder and Shift Tab the permission mode. Otherwise Return sends the prompt.
+/// The keys a chat answers wherever it is shown. While the chat is being renamed, Return keeps the name and Escape drops it. While skills are offered after a slash, the arrows move through them, Return or Tab puts one in the prompt and Escape closes the list. A question card's buttons move with left and right and Return presses one, and Escape denies an approval. Shift Return starts a new line in the prompt, and up and down move through its lines. Return signs Claude Code in when it is signed out and updates it when it is too old, and Escape cancels either. Escape stops an answer, leaves the chat or goes back to chatting from the leave question. Before the first prompt, Command O picks the folder and Shift Tab the permission mode. Otherwise Return sends the prompt.
 enum ChatKeys {
     enum Outcome {
         case handled
@@ -22,17 +22,13 @@ enum ChatKeys {
             return .handled
         }
         if keyCode == kVK_UpArrow || keyCode == kVK_DownArrow { return .leftToField }
-        if signIn(keyCode, in: chat) || update(keyCode, in: chat) || ending(keyCode, modifiers: modifiers, in: chat) { return .handled }
+        if signIn(keyCode, in: chat) || update(keyCode, in: chat) || ending(keyCode, in: chat) { return .handled }
         if chat.session?.mode == nil, setup(keyCode, modifiers: modifiers, in: chat, chooseFolder: chooseFolder) { return .handled }
         if keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter, modifiers.intersection([.command, .option, .control]).isEmpty {
             chat.sendPrompt()
             return .handled
         }
         return .notForChat
-    }
-
-    private static func onlyCommand(in modifiers: NSEvent.ModifierFlags) -> Bool {
-        modifiers.intersection([.command, .shift, .option, .control]) == .command
     }
 
     private static func renaming(_ keyCode: Int, in chat: ChatModel) -> Bool {
@@ -83,15 +79,11 @@ enum ChatKeys {
         return true
     }
 
-    private static func ending(_ keyCode: Int, modifiers: NSEvent.ModifierFlags, in chat: ChatModel) -> Bool {
+    private static func ending(_ keyCode: Int, in chat: ChatModel) -> Bool {
         switch (chat.state, keyCode) {
         case (.answering, kVK_Escape): chat.stop()
         case (.started, kVK_Escape), (.outdated, kVK_Escape): chat.leave()
         case (.askingToLeave, kVK_Escape): chat.keepChatting()
-        case (.askingToLeave, kVK_ANSI_S) where onlyCommand(in: modifiers): chat.save()
-        case (.notStarted, kVK_ANSI_S), (.started, kVK_ANSI_S), (.answering, kVK_ANSI_S):
-            guard onlyCommand(in: modifiers) else { return false }
-            chat.startSaving()
         default: return false
         }
         return true
