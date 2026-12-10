@@ -24,11 +24,11 @@ import Observation
         self.update = update
     }
 
-    func send(_ prompt: String, image: Data? = nil) {
+    func send(_ prompt: String) {
         guard !isAnswering else { return }
-        transcript.start(prompt, image: image)
+        transcript.start(prompt)
         guard let command = ClaudeCommand.url else { return finish(answer: Self.notInstalled, failed: true) }
-        let line = ClaudePrompt.line(prompt, pngImages: image.map { [$0] } ?? [])
+        let line = ClaudePrompt.line(prompt)
         guard let process = process ?? start(command), process.send(line) else { return finish(answer: Self.stoppedUnexpectedly, failed: true) }
     }
 

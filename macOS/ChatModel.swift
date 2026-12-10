@@ -57,11 +57,11 @@ import Observation
         session?.isAnswering != true && update.state != .updating
     }
 
-    private func send(_ text: String, image: Data? = nil) {
+    private func send(_ text: String) {
         let session = session ?? ClaudeChatSession(update: update)
         self.session = session
         update.forget()
-        session.send(text, image: image)
+        session.send(text)
     }
 
     /// Signs Claude Code in, and once it is signed in, sends the prompt waiting in the field, if there is one.
@@ -72,11 +72,11 @@ import Observation
         }
     }
 
-    /// Updates Claude Code, and once it is updated, sends again the prompt that found it too old, with its image if it had one.
+    /// Updates Claude Code, and once it is updated, sends again the prompt that found it too old.
     func updateClaude() {
         update.update { [weak self] in
             guard let self, let turn = session?.turns.last, canSend else { return }
-            send(turn.prompt, image: turn.image)
+            send(turn.prompt)
         }
     }
 

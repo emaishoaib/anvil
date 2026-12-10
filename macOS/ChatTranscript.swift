@@ -17,8 +17,8 @@ nonisolated struct ChatTranscript {
         return String(firstLine.prefix(Self.titleLength))
     }
 
-    mutating func start(_ prompt: String, image: Data? = nil) {
-        turns.append(ChatTurn(id: turns.count, prompt: prompt, image: image))
+    mutating func start(_ prompt: String) {
+        turns.append(ChatTurn(id: turns.count, prompt: prompt))
     }
 
     mutating func addText(_ text: String) {
