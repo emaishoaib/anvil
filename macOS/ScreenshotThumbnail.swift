@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A mouse drag that starts any other way picks up the screenshot's file to drop into another app, the way dragging it out of Finder does, and the card hides while it is carried and stays gone once the file is dropped, while letting go where it cannot land brings the card back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view never sets the panel's size, which is set here instead, since doing both lays the panel out in a loop that AppKit stops by crashing.
+/// The small picture of a screenshot just saved, shown in the bottom-right corner of the screen the pointer is on on a white card with a soft shadow, the way macOS shows its own. It floats over every app and Space without taking the keyboard, and fades away on its own after a few seconds. Clicking it opens the screenshot in Anvil's editor and takes it away. Dragging it with the mouse in a drag that starts towards the right, or swiping it to the right with two fingers on a trackpad, moves it along, and letting go far enough slides it off the screen straight away, while letting go sooner puts it back and starts the wait again. A mouse drag that starts any other way picks up the screenshot's file to drop into another app, the way dragging it out of Finder does, and the card hides while it is carried and stays gone once the file is dropped, while letting go where it cannot land brings the card back and starts the wait again. A newer screenshot takes its place and starts the wait again. Its SwiftUI view sits inside a plain view rather than being the panel's content itself, and never sets the panel's size, which is set here in whole points instead, since a SwiftUI view that sizes its panel while the panel is sized here lays the panel out in a loop that AppKit stops by crashing.
 final class ScreenshotThumbnail {
     static let shared = ScreenshotThumbnail()
 
@@ -14,6 +14,7 @@ final class ScreenshotThumbnail {
 
     private let panel = ThumbnailPanel()
     private let fileDragSource = FileDragSource()
+    private var card: ThumbnailHostingView?
     private var hiding: Task<Void, Never>?
     private var restingOrigin: NSPoint?
     private var swipedDistance: CGFloat = 0
@@ -29,13 +30,14 @@ final class ScreenshotThumbnail {
     func show(_ file: URL) {
         guard let picture = NSImage(contentsOf: file), picture.size.width > 0, picture.size.height > 0, let screen = Self.screenUnderPointer else { return }
         let scale = Self.longestSide / max(picture.size.width, picture.size.height)
-        let size = NSSize(width: picture.size.width * scale + 2 * ThumbnailView.frameWidth, height: picture.size.height * scale + 2 * ThumbnailView.frameWidth)
+        let size = NSSize(width: (picture.size.width * scale).rounded() + 2 * ThumbnailView.frameWidth, height: (picture.size.height * scale).rounded() + 2 * ThumbnailView.frameWidth)
         let visible = screen.visibleFrame
-        let content = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0, carrying: file) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
-        content.sizingOptions = []
-        content.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
+        let card = ThumbnailHostingView(rootView: ThumbnailView(picture: picture, edit: { [weak self] in self?.edit(file) }, followDrag: { [weak self] in self?.followMouseDrag(movedBy: $0, carrying: file) }, finishDrag: { [weak self] in self?.finishMouseDrag() }))
+        card.sizingOptions = []
+        card.onScroll = { [weak self] in self?.followTrackpadSwipe($0) }
         fileDragSource.onEnded = { [weak self] in self?.finishDragOut(isDropped: $0) }
-        panel.contentView = content
+        self.card = card
+        panel.contentView = Self.plainView(holding: card, size: size)
         panel.setFrame(NSRect(x: visible.maxX - size.width - Self.margin, y: visible.minY + Self.margin, width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
@@ -76,12 +78,12 @@ final class ScreenshotThumbnail {
 
     /// Carries the file away under the pointer, the picture following it from where it sits on the card.
     private func dragOut(_ file: URL) {
-        guard let content = panel.contentView as? ThumbnailHostingView, let event = NSApp.currentEvent else { return }
+        guard let card, let event = NSApp.currentEvent else { return }
         let item = NSDraggingItem(pasteboardWriter: file as NSURL)
-        item.setDraggingFrame(content.bounds.insetBy(dx: ThumbnailView.frameWidth, dy: ThumbnailView.frameWidth), contents: content.rootView.picture)
+        item.setDraggingFrame(card.bounds.insetBy(dx: ThumbnailView.frameWidth, dy: ThumbnailView.frameWidth), contents: card.rootView.picture)
         hiding?.cancel()
         panel.alphaValue = 0
-        content.beginDraggingSession(with: [item], event: event, source: fileDragSource)
+        card.beginDraggingSession(with: [item], event: event, source: fileDragSource)
     }
 
     private func finishDragOut(isDropped: Bool) {
@@ -149,6 +151,15 @@ final class ScreenshotThumbnail {
         }
         guard !Task.isCancelled else { return }
         panel.orderOut(nil)
+    }
+
+    /// A plain view of the given size with the card filling it, to be the panel's content in place of the card itself, since a SwiftUI view that is a window's content resizes that window whenever it lays out.
+    private static func plainView(holding card: NSView, size: NSSize) -> NSView {
+        let plainView = NSView(frame: NSRect(origin: .zero, size: size))
+        card.frame = plainView.bounds
+        card.autoresizingMask = [.width, .height]
+        plainView.addSubview(card)
+        return plainView
     }
 
     private static var screenUnderPointer: NSScreen? {
