@@ -40,11 +40,13 @@ final class ScreenshotEditor {
         shrinkAndClose()
     }
 
-    private func shrinkAndClose() {
+    /// Shrinks the picture back into where the thumbnail was, then closes the editor and carries on with whatever comes after.
+    private func shrinkAndClose(then afterClosing: @escaping () -> Void = {}) {
         guard let growth else { return }
         growth.shrink { [weak self, weak growth] in
             guard let self, let growth, self.growth === growth else { return }
             close()
+            afterClosing()
         }
     }
 
