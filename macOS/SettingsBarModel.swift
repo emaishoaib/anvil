@@ -222,7 +222,7 @@ import Observation
     private func rows(on page: SettingsBarPage) -> [Setting] {
         switch page {
         case .tools:
-            return Self.inOrder(settings.map(\.entry.toolName)).map { Setting.page(.tool($0), isDisabled: Tool.named($0)?.isBuilt == false) }
+            return Self.inOrder(settings.map(\.entry.toolName)).map { Setting.page(.tool($0)) }
         case .tool(let tool):
             let toolSettings = settings.filter { $0.entry.toolName == tool }
             let subgroups = Self.inOrder(toolSettings.compactMap(\.entry.subgroup))

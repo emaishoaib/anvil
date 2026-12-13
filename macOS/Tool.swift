@@ -7,7 +7,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
     case keepAwake
     case rules
     case mouse
-    case dockWidgets
     case uninstaller
     case ai
     case screenshots
@@ -30,7 +29,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .keepAwake: "Keep Awake"
         case .rules: "Rules"
         case .mouse: "Mouse"
-        case .dockWidgets: "Dock Widgets"
         case .uninstaller: "Uninstaller"
         case .ai: "AI"
         case .screenshots: "Screenshots"
@@ -45,7 +43,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .keepAwake: "Keep your Mac from going to sleep for a while."
         case .rules: "Remap keys in specific apps and react to system events."
         case .mouse: "Scroll smoothly with a mouse wheel."
-        case .dockWidgets: "Show your next meeting in the space beside the Dock."
         case .uninstaller: "Remove apps along with the files they leave in your Library."
         case .ai: "Ask Claude a quick question from the search bar."
         case .screenshots: "Drag over part of the screen to save it."
@@ -56,9 +53,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         allCases.first { $0.name == name }
     }
 
-    /// Whether there is anything behind the tool yet. Dock Widgets has its switch but nothing that uses it, so its settings page is greyed out.
-    var isBuilt: Bool { self != .dockWidgets }
-
     var icon: ToolIcon {
         switch self {
         case .switcher: .hop
@@ -67,7 +61,6 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .keepAwake: .symbol("cup.and.saucer")
         case .rules: .symbol("arrow.triangle.branch")
         case .mouse: .symbol("computermouse")
-        case .dockWidgets: .symbol("dock.rectangle")
         case .uninstaller: .symbol("trash")
         case .ai: .symbol("point.3.connected.trianglepath.dotted")
         case .screenshots: .symbol("camera.viewfinder")
@@ -85,8 +78,7 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case .keepAwake: 5
         case .ai: 6
         case .screenshots: 7
-        case .dockWidgets: 8
-        case .uninstaller: 9
+        case .uninstaller: 8
         }
     }
 
