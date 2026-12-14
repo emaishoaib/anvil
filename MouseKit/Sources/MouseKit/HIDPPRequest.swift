@@ -25,6 +25,7 @@ public struct HIDPPRequest: Hashable, Sendable {
     static let longReportID: UInt8 = 0x11
     static let longReportLength = 20
     static let defaultSoftwareID: UInt8 = 0x0B
+    static let sentSoftwareIDs: ClosedRange<UInt8> = 1...15
     static let rootFeatureIndex: UInt8 = 0
     static let pingByte: UInt8 = 0x5A
     static let setShortRegister: UInt8 = 0x80
@@ -45,6 +46,11 @@ public struct HIDPPRequest: Hashable, Sendable {
         self.function = function
         self.parameters = parameters
         self.addressing = addressing
+    }
+
+    /// The software id for a channel's numbered exchange, going round 1 to 15 so each request differs from the one before. It never uses 0, which devices put on their own notifications.
+    public static func softwareID(forExchange number: Int) -> UInt8 {
+        sentSoftwareIDs.lowerBound + UInt8(number % sentSoftwareIDs.count)
     }
 
     var functionAndSoftwareID: UInt8 {

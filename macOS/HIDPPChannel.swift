@@ -63,6 +63,8 @@ final class HIDPPChannel {
         guard !isStopped else { return nil }
         nextID += 1
         let id = nextID
+        var request = request
+        request.softwareID = HIDPPRequest.softwareID(forExchange: id)
         return await withCheckedContinuation { continuation in
             waiting = Waiting(id: id, request: request, continuation: continuation)
             let report = request.report

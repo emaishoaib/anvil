@@ -15,6 +15,22 @@ struct HIDPPTests {
         #expect(request.report[3] == 0x03)
     }
 
+    @Test func eachExchangeGetsADifferentSoftwareIDThanTheOneBeforeAndNeverZero() {
+        let ids = (0..<40).map(HIDPPRequest.softwareID(forExchange:))
+        #expect(ids.allSatisfy { (1...15).contains($0) })
+        #expect(zip(ids, ids.dropFirst()).allSatisfy { $0 != $1 })
+    }
+
+    @Test func aLateReplyToTheRequestBeforeIsNotAnAnswerToTheNextOne() {
+        var earlier = HIDPPRequest.featureIndex(of: 0x2121, on: 2)
+        earlier.softwareID = HIDPPRequest.softwareID(forExchange: 1)
+        var next = HIDPPRequest.featureIndex(of: 0x1D4B, on: 2)
+        next.softwareID = HIDPPRequest.softwareID(forExchange: 2)
+        let lateReply: [UInt8] = [0x11, 0x02, 0x00, earlier.functionAndSoftwareID, 0x0A] + Array(repeating: 0, count: 15)
+        #expect(HIDPPReply(report: lateReply, answering: earlier) != nil)
+        #expect(HIDPPReply(report: lateReply, answering: next) == nil)
+    }
+
     @Test func anAnswerToTheRequestGivesItsParameters() {
         let request = HIDPPRequest.featureIndex(of: 0x0005, on: 2)
         let report: [UInt8] = [0x11, 0x02, 0x00, 0x0B, 0x07, 0x00, 0x01] + Array(repeating: 0, count: 13)
