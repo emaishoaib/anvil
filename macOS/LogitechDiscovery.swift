@@ -15,7 +15,7 @@ enum LogitechDiscovery {
 
     static func device(at index: UInt8, on channel: HIDPPChannel) async -> LogitechDevice? {
         guard let version = await channel.send(.protocolVersion(of: index))?.parameters, version.first ?? 0 >= 2,
-              let nameFeature = await featureIndex(of: HIDPPRequest.deviceNameFeature, at: index, on: channel),
+              let nameFeature = await featureLookup(of: HIDPPRequest.deviceNameFeature, at: index, on: channel).index,
               let length = await channel.send(.nameLength(of: index, nameFeature: nameFeature))?.parameters?.first
         else { return nil }
         var parts: [[UInt8]] = []
@@ -29,27 +29,26 @@ enum LogitechDiscovery {
             name: LogitechDevice.name(from: parts, length: Int(length)),
             kind: kind,
             deviceIndex: index,
-            controlsFeature: await featureIndex(of: HIDPPRequest.reprogrammableControlsFeature, at: index, on: channel),
-            wheelFeature: await featureIndex(of: HIDPPRequest.wheelFeature, at: index, on: channel),
-            wirelessStatusFeature: await featureIndex(of: HIDPPRequest.wirelessStatusFeature, at: index, on: channel),
+            controlsFeature: await featureLookup(of: HIDPPRequest.reprogrammableControlsFeature, at: index, on: channel).index,
+            wheelFeature: await featureLookup(of: HIDPPRequest.wheelFeature, at: index, on: channel).index,
+            wirelessStatusFeature: await featureLookup(of: HIDPPRequest.wirelessStatusFeature, at: index, on: channel).index,
             smartShiftFeature: await smartShiftFeature(at: index, on: channel),
-            batteryFeature: await featureIndex(of: HIDPPRequest.unifiedBatteryFeature, at: index, on: channel),
-            dpiFeature: await featureIndex(of: HIDPPRequest.adjustableDPIFeature, at: index, on: channel),
-            thumbWheelFeature: await featureIndex(of: HIDPPRequest.thumbWheelFeature, at: index, on: channel)
+            batteryFeature: await featureLookup(of: HIDPPRequest.unifiedBatteryFeature, at: index, on: channel).index,
+            dpiFeature: await featureLookup(of: HIDPPRequest.adjustableDPIFeature, at: index, on: channel).index,
+            thumbWheelFeature: await featureLookup(of: HIDPPRequest.thumbWheelFeature, at: index, on: channel).index
         )
     }
 
     private static func smartShiftFeature(at index: UInt8, on channel: HIDPPChannel) async -> SmartShiftFeature? {
         for version in SmartShiftFeature.Version.allCases {
-            if let featureIndex = await featureIndex(of: version.id, at: index, on: channel) {
+            if let featureIndex = await featureLookup(of: version.id, at: index, on: channel).index {
                 return SmartShiftFeature(index: featureIndex, version: version)
             }
         }
         return nil
     }
 
-    private static func featureIndex(of feature: UInt16, at index: UInt8, on channel: HIDPPChannel) async -> UInt8? {
-        guard let featureIndex = await channel.send(.featureIndex(of: feature, on: index))?.parameters?.first, featureIndex != 0 else { return nil }
-        return featureIndex
+    private static func featureLookup(of feature: UInt16, at index: UInt8, on channel: HIDPPChannel) async -> FeatureLookup {
+        FeatureLookup(reply: await channel.send(.featureIndex(of: feature, on: index)))
     }
 }
