@@ -9,6 +9,12 @@ struct HIDPPTests {
         #expect(report.dropFirst(6).allSatisfy { $0 == 0 })
     }
 
+    @Test func aRequestGivenItsOwnSoftwareIDSendsThatOne() {
+        var request = HIDPPRequest.featureIndex(of: 0x0005, on: 2)
+        request.softwareID = 0x03
+        #expect(request.report[3] == 0x03)
+    }
+
     @Test func anAnswerToTheRequestGivesItsParameters() {
         let request = HIDPPRequest.featureIndex(of: 0x0005, on: 2)
         let report: [UInt8] = [0x11, 0x02, 0x00, 0x0B, 0x07, 0x00, 0x01] + Array(repeating: 0, count: 13)

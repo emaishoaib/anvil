@@ -24,7 +24,7 @@ public struct HIDPPRequest: Hashable, Sendable {
     static let shortReportLength = 7
     static let longReportID: UInt8 = 0x11
     static let longReportLength = 20
-    static let softwareID: UInt8 = 0x0B
+    static let defaultSoftwareID: UInt8 = 0x0B
     static let rootFeatureIndex: UInt8 = 0
     static let pingByte: UInt8 = 0x5A
     static let setShortRegister: UInt8 = 0x80
@@ -36,6 +36,8 @@ public struct HIDPPRequest: Hashable, Sendable {
     public let function: UInt8
     public let parameters: [UInt8]
     public let addressing: Addressing
+    /// The number a device copies into its reply to a feature request, so the reply can be told apart from one to another request. Register requests carry none.
+    public var softwareID = defaultSoftwareID
 
     public init(deviceIndex: UInt8, featureIndex: UInt8, function: UInt8, parameters: [UInt8] = [], addressing: Addressing = .feature) {
         self.deviceIndex = deviceIndex
@@ -47,7 +49,7 @@ public struct HIDPPRequest: Hashable, Sendable {
 
     var functionAndSoftwareID: UInt8 {
         switch addressing {
-        case .feature: function << 4 | Self.softwareID
+        case .feature: function << 4 | softwareID
         case .register: function
         }
     }
