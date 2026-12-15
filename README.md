@@ -22,7 +22,7 @@ Instead of a separate app for each small job, Anvil has one search bar to reach 
 
 **Key swaps** -- trades two keys on the Mac's built-in keyboard and leaves an external keyboard as it is.
 
-**Mouse** -- makes a plain mouse wheel scroll smoothly like a trackpad. Logitech mice also get their speed, wheel and extra buttons set from Anvil.
+**Mouse** -- makes a plain mouse wheel scroll smoothly like a trackpad. Logitech mice also get their speed, wheel and extra buttons set from Anvil, and if Anvil ever loses track of one you can search the bar for `refresh` and it sets every Logitech device up again from scratch just like restarting Anvil would.
 
 **Keep Awake** -- keeps the Mac from sleeping for a while, even with the lid closed if you want.
 
