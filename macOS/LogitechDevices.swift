@@ -58,6 +58,14 @@ import os
         }
     }
 
+    /// Forgets every channel and device, then sets up each Logitech device connected right now from scratch, as quitting and opening Anvil again would. This also finds a device whose arrival Anvil missed.
+    func refresh() {
+        Logger.logitech.notice("Refreshing every Logitech device from scratch")
+        for channel in channels { removed(channel.device) }
+        let connected = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> ?? []
+        for device in connected { added(device) }
+    }
+
     func applyMouseTool() {
         Logger.logitech.notice("Sending the mouse settings to every known device again")
         for channel in channels {
